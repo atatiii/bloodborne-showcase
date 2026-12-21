@@ -54,6 +54,11 @@ export function Footer() {
                   Arsenal
                 </a>
               </li>
+              <li>
+                <a href="#runes" className="transition-colors hover:text-[#E8E4DC]">
+                  Runes
+                </a>
+              </li>
             </ul>
           </div>
 

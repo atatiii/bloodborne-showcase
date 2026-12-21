@@ -651,3 +651,62 @@ export function playDrawerSfx(opening: boolean): void {
   osc.start(now);
   osc.stop(now + 0.07);
 }
+
+/**
+ * Subtle crystalline ink-etch chime for Caryll Rune selection and memory-altar etching.
+ */
+export function playRuneSfx(equipping: boolean): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  if (!equipping) {
+    // Brief resonant glass/ink ping on selection (~220ms)
+    const freqs = [660, 1320];
+    freqs.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + 0.22);
+
+      const peak = idx === 0 ? 0.042 : 0.015;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+      osc.connect(gain);
+      gain.connect(getMasterBus(ctx));
+      osc.start(now);
+      osc.stop(now + 0.24);
+    });
+    return;
+  }
+
+  // Deeper twin-partial etch chime on equip / unequip (~480ms)
+  const partials: Array<{ freq: number; type: OscillatorType; peak: number; end: number }> = [
+    { freq: 396, type: 'sine', peak: 0.045, end: 0.48 },
+    { freq: 594, type: 'triangle', peak: 0.024, end: 0.42 },
+    { freq: 198, type: 'sine', peak: 0.032, end: 0.48 },
+  ];
+
+  partials.forEach((p) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = p.type;
+    osc.frequency.setValueAtTime(p.freq, now);
+    osc.frequency.exponentialRampToValueAtTime(p.freq * 0.992, now + p.end);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(p.peak, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + p.end);
+
+    osc.connect(gain);
+    gain.connect(getMasterBus(ctx));
+    osc.start(now);
+    osc.stop(now + p.end + 0.02);
+  });
+}

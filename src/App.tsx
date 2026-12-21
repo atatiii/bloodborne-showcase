@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HUNTERS } from './data/hunters';
 import {
+  findRuneById,
+  readStoredRuneId,
+  writeStoredRuneId,
+  type RuneId,
+} from './data/runes';
+import {
   playDrawerSfx,
   playInsightSfx,
   readStoredVolume,
@@ -25,6 +31,7 @@ import { PullQuote } from './components/PullQuote';
 import { LoreTimeline } from './components/LoreTimeline';
 import { OdometerStats } from './components/OdometerStats';
 import { ArsenalSwitcher } from './components/ArsenalSwitcher';
+import { CaryllRunesSection } from './components/CaryllRunesSection';
 import { DossierDrawer } from './components/DossierDrawer';
 import { Footer } from './components/Footer';
 
@@ -33,16 +40,22 @@ export function App() {
   const triggerElRef = useRef<HTMLButtonElement | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
+  const [equippedRuneId, setEquippedRuneId] = useState<RuneId | null>(() => readStoredRuneId());
   // Always start opt-in per session so UI never claims Audio // ON while muted by autoplay policy
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(false);
   const [volume, setVolumeState] = useState<number>(() => readStoredVolume());
   const sfxEnabledRef = useRef<boolean>(sfxEnabled);
   const insightRef = useRef<InsightLevel>(insight);
+  const equippedRune = findRuneById(equippedRuneId);
 
   useEffect(() => {
     insightRef.current = insight;
     writeStoredInsight(insight);
   }, [insight]);
+
+  useEffect(() => {
+    writeStoredRuneId(equippedRuneId);
+  }, [equippedRuneId]);
 
   useEffect(() => {
     sfxEnabledRef.current = sfxEnabled;
@@ -171,6 +184,10 @@ export function App() {
     setActiveHunterId(hunterId);
   }, []);
 
+  const handleToggleEquipRune = useCallback((id: RuneId) => {
+    setEquippedRuneId((prev) => (prev === id ? null : id));
+  }, []);
+
   return (
     <div
       data-insight={formatInsightCode(insight)}
@@ -189,6 +206,7 @@ export function App() {
         onToggleSfx={handleToggleSfx}
         volume={volume}
         onVolumeChange={handleVolumeChange}
+        equippedRune={equippedRune}
       />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <HeroSection insight={insight} />
@@ -205,6 +223,12 @@ export function App() {
           insight={insight}
           isDrawerOpen={activeHunterId !== null}
           sfxEnabled={sfxEnabled}
+        />
+        <CaryllRunesSection
+          insight={insight}
+          sfxEnabled={sfxEnabled}
+          equippedRuneId={equippedRuneId}
+          onToggleEquip={handleToggleEquipRune}
         />
       </main>
       <Footer />

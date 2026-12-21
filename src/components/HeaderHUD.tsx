@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Menu, Volume2, VolumeX, X } from 'lucide-react';
+import type { CaryllRune } from '../data/runes';
 import {
   formatInsightCode,
   getInsightAnnouncement,
   nextInsightLevel,
   type InsightLevel,
 } from '../lib/insight';
+import { RuneGlyph } from './RuneGlyph';
 
 const NAV_ITEMS = [
   { label: 'Hunt', href: '#hunt', id: 'hunt' },
@@ -14,6 +16,7 @@ const NAV_ITEMS = [
   { label: 'Timeline', href: '#timeline', id: 'timeline' },
   { label: 'Metrics', href: '#metrics', id: 'metrics' },
   { label: 'Arsenal', href: '#arsenal', id: 'arsenal' },
+  { label: 'Runes', href: '#runes', id: 'runes' },
 ] as const;
 
 export interface HeaderHUDProps {
@@ -23,6 +26,7 @@ export interface HeaderHUDProps {
   onToggleSfx: () => void;
   volume: number;
   onVolumeChange: (value: number) => void;
+  equippedRune: CaryllRune | null;
 }
 
 export function HeaderHUD({
@@ -32,6 +36,7 @@ export function HeaderHUD({
   onToggleSfx,
   volume,
   onVolumeChange,
+  equippedRune,
 }: HeaderHUDProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('#hunt');
@@ -129,7 +134,7 @@ export function HeaderHUD({
           className="flex h-[37px] items-center justify-between gap-1.5 lg:grid lg:h-[39px] lg:grid-cols-[1fr_auto_1fr] lg:gap-3"
         >
           {/* Left desktop links */}
-          <ul className="hidden items-center gap-4 lg:flex">
+          <ul className="hidden items-center gap-2.5 lg:flex xl:gap-4">
             {NAV_ITEMS.map((item) => {
               const isActive = activeSection === item.href;
               return (
@@ -137,7 +142,7 @@ export function HeaderHUD({
                   <a
                     href={item.href}
                     aria-current={isActive ? 'location' : undefined}
-                    className={`relative inline-flex items-center py-1 text-[12px] uppercase tracking-[0.1em] transition-colors duration-[250ms] ${
+                    className={`relative inline-flex items-center whitespace-nowrap py-1 text-[12px] uppercase tracking-[0.06em] transition-colors duration-[250ms] xl:tracking-[0.1em] ${
                       isActive ? 'text-[#E8E4DC]' : 'text-[#8A8A8E] hover:text-[#E8E4DC]'
                     }`}
                   >
@@ -154,11 +159,11 @@ export function HeaderHUD({
             })}
           </ul>
 
-          {/* Center wordmark (left on mobile) */}
-          <div className="flex items-center justify-start lg:justify-center">
+          {/* Center wordmark + desktop equipped rune badge (left on mobile) */}
+          <div className="flex items-center justify-start gap-2 lg:justify-center">
             <a
               href="#hunt"
-              className="flex items-center gap-1.5 whitespace-nowrap text-[11px] uppercase tracking-[0.08em] text-[#E8E4DC] sm:gap-2 sm:text-[12px] sm:tracking-[0.16em]"
+              className="flex items-center gap-1.5 whitespace-nowrap text-[11px] uppercase tracking-[0.08em] text-[#E8E4DC] sm:gap-2 sm:text-[12px] sm:tracking-[0.14em]"
             >
               <span
                 className="inline-block h-1.5 w-1.5 shrink-0 bg-[#790005]"
@@ -166,6 +171,18 @@ export function HeaderHUD({
               />
               <span>Yharnam // Archive</span>
             </a>
+            {equippedRune && (
+              <a
+                href="#runes"
+                data-hud-rune-badge
+                aria-label={`Equipped Caryll Rune: ${equippedRune.name}. Jump to Caryll Runes Codex.`}
+                title={`Etched Rune: ${equippedRune.name}`}
+                className="hidden h-6 shrink-0 items-center gap-1 whitespace-nowrap border border-[#790005]/70 bg-[#4A0404]/20 px-1.5 text-[10.5px] uppercase tracking-[0.08em] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005] hover:bg-[#4A0404]/35 sm:inline-flex"
+              >
+                <RuneGlyph id={equippedRune.id} size={13} accentCrimson className="shrink-0" />
+                <span>{equippedRune.shortName}</span>
+              </a>
+            )}
           </div>
 
           {/* Right SFX + Insight toggles + mobile trigger */}
@@ -283,6 +300,20 @@ export function HeaderHUD({
                 );
               })}
             </ul>
+            {equippedRune && (
+              <a
+                href="#runes"
+                data-mobile-rune-badge
+                onClick={() => setMenuOpen(false)}
+                className="mt-3 flex items-center justify-between border border-[#790005]/70 bg-[#4A0404]/20 px-3 py-2 text-[11px] uppercase tracking-[0.12em] text-[#E8E4DC]"
+              >
+                <span className="flex items-center gap-2">
+                  <RuneGlyph id={equippedRune.id} size={14} accentCrimson className="shrink-0" />
+                  <span>Etched Rune // {equippedRune.name}</span>
+                </span>
+                <span className="text-[#C25B5F]">{equippedRune.code}</span>
+              </a>
+            )}
             <div className="mt-3 flex items-center gap-3 border border-[var(--border-hairline)] bg-black/50 px-3 py-2.5">
               <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-[#8A8A8E]">
                 Volume
