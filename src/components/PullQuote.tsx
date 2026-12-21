@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
+import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 
-export function PullQuote() {
+export interface PullQuoteProps {
+  insight: InsightLevel;
+}
+
+export function PullQuote({ insight }: PullQuoteProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -74,6 +79,16 @@ export function PullQuote() {
           <footer className="mt-6 text-[12px] uppercase tracking-[0.16em] text-[#8A8A8E]">
             Master Willem — Byrgenwerth College
           </footer>
+
+          {insight === 99 && (
+            <p
+              data-insight-marginalia="pull-quote-99"
+              className="mx-auto mt-5 max-w-lg border-t border-[#790005]/60 pt-4 text-[12px] leading-[1.6] tracking-[0.06em] text-[var(--blood-text)]"
+            >
+              // Insight 99 — Grant us eyes, grant us eyes. Plant eyes on our brains to cleanse our
+              beastly idiocy.
+            </p>
+          )}
         </div>
       </div>
     </section>

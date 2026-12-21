@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { TRICK_WEAPONS } from '../data/weapons';
+import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 type WeaponForm = 'folded' | 'transformed';
 
-export function ArsenalSwitcher() {
+export interface ArsenalSwitcherProps {
+  insight: InsightLevel;
+}
+
+export function ArsenalSwitcher({ insight }: ArsenalSwitcherProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const formReadoutRef = useRef<HTMLDivElement | null>(null);
@@ -169,6 +174,9 @@ export function ArsenalSwitcher() {
               subtitle={`${activeForm.label} — ${activeForm.attackType}`}
               aspectRatio="16/9"
               tone={activeWeapon.tone}
+              plateVariant={activeWeapon.plateVariant}
+              weaponForm={form}
+              insight={insight}
             />
 
             <div className="grid grid-cols-2 gap-2">

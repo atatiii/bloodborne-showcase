@@ -1,8 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { TIMELINE_ENTRIES } from '../data/timeline';
+import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 
-export function LoreTimeline() {
+export interface LoreTimelineProps {
+  insight: InsightLevel;
+}
+
+export function LoreTimeline({ insight }: LoreTimelineProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +124,14 @@ export function LoreTimeline() {
                   <p className="max-w-[64ch] text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]">
                     {entry.summary}
                   </p>
+                  {insight >= 40 && (
+                    <p
+                      data-insight-marginalia={`timeline-${entry.id}`}
+                      className="mt-2.5 max-w-[64ch] border-l border-[#790005] pl-3 text-[12px] leading-[1.55] text-[var(--blood-text)]"
+                    >
+                      // Insight 40+ — {entry.eldritchNote}
+                    </p>
+                  )}
                 </div>
 
                 {/* Cols 11-12: Location & record tag */}

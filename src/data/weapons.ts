@@ -1,4 +1,5 @@
 import type { PlateTone } from './hunters';
+import type { PlateVariant } from '../components/PlateArtwork';
 
 export interface WeaponFormSpec {
   label: string;
@@ -24,6 +25,7 @@ export interface TrickWeapon {
   basePhysical: number;
   rallyPotential: string;
   plateId: string;
+  plateVariant: Extract<PlateVariant, 'saw-cleaver' | 'hunter-axe' | 'threaded-cane'>;
   tone: PlateTone;
 }
 
@@ -56,6 +58,7 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     basePhysical: 90,
     rallyPotential: 'HIGH',
     plateId: 'PLT-W01',
+    plateVariant: 'saw-cleaver',
     tone: 'blood',
   },
   {
@@ -86,6 +89,7 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     basePhysical: 98,
     rallyPotential: 'MAX',
     plateId: 'PLT-W02',
+    plateVariant: 'hunter-axe',
     tone: 'void',
   },
   {
@@ -116,6 +120,7 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     basePhysical: 78,
     rallyPotential: 'STD',
     plateId: 'PLT-W03',
+    plateVariant: 'threaded-cane',
     tone: 'ash',
   },
 ] as const;

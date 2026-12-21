@@ -121,6 +121,20 @@
   background: var(--blood-primary);
 }
 
+@keyframes insight-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.insight-pulse-dot {
+  animation: insight-pulse 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

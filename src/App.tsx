@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HUNTERS } from './data/hunters';
+import {
+  formatInsightCode,
+  nextInsightLevel,
+  readStoredInsight,
+  writeStoredInsight,
+  type InsightLevel,
+} from './lib/insight';
 import { initLenisSync, type LenisController } from './lib/motion';
 import { HeaderHUD } from './components/HeaderHUD';
 import { HeroSection } from './components/HeroSection';
@@ -16,6 +23,11 @@ export function App() {
   const lenisRef = useRef<LenisController | null>(null);
   const triggerElRef = useRef<HTMLButtonElement | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
+  const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
+
+  useEffect(() => {
+    writeStoredInsight(insight);
+  }, [insight]);
 
   useEffect(() => {
     const controller = initLenisSync();
@@ -69,6 +81,10 @@ export function App() {
     }
   }, [activeHunterId]);
 
+  const handleCycleInsight = useCallback(() => {
+    setInsight((prev) => nextInsightLevel(prev));
+  }, []);
+
   const handleSelectHunter = useCallback((hunterId: string, triggerEl: HTMLButtonElement) => {
     triggerElRef.current = triggerEl;
     setActiveHunterId(hunterId);
@@ -89,30 +105,35 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#E8E4DC]">
+    <div
+      data-insight={formatInsightCode(insight)}
+      className="min-h-screen bg-[#000000] text-[#E8E4DC]"
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:border focus:border-[#790005] focus:bg-[#0A0A0C] focus:px-4 focus:py-2 focus:text-[12px] focus:uppercase focus:tracking-[0.14em] focus:text-[#E8E4DC]"
       >
         Skip to main content
       </a>
-      <HeaderHUD />
+      <HeaderHUD insight={insight} onCycleInsight={handleCycleInsight} />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
-        <HeroSection />
-        <LoreIntro />
+        <HeroSection insight={insight} />
+        <LoreIntro insight={insight} />
         <HunterMarquee
+          insight={insight}
           isPaused={activeHunterId !== null}
           onSelectHunter={handleSelectHunter}
         />
-        <PullQuote />
-        <LoreTimeline />
+        <PullQuote insight={insight} />
+        <LoreTimeline insight={insight} />
         <OdometerStats />
-        <ArsenalSwitcher />
+        <ArsenalSwitcher insight={insight} />
       </main>
       <Footer />
       <DossierDrawer
         hunters={HUNTERS}
         activeHunterId={activeHunterId}
+        insight={insight}
         onClose={handleCloseDrawer}
         onNavigate={handleNavigateDrawer}
       />

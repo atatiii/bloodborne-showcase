@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { HunterDossier } from '../data/hunters';
+import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 export interface DossierDrawerProps {
   hunters: readonly HunterDossier[];
   activeHunterId: string | null;
+  insight: InsightLevel;
   onClose: () => void;
   onNavigate: (hunterId: string) => void;
 }
@@ -17,6 +19,7 @@ const FOCUSABLE_SELECTOR =
 export function DossierDrawer({
   hunters,
   activeHunterId,
+  insight,
   onClose,
   onNavigate,
 }: DossierDrawerProps) {
@@ -278,6 +281,8 @@ export function DossierDrawer({
               subtitle={hunter.arena}
               aspectRatio="16/9"
               tone={hunter.tone}
+              plateVariant={hunter.plateVariant}
+              insight={insight}
             />
 
             <div>
@@ -345,14 +350,32 @@ export function DossierDrawer({
             </div>
 
             {/* Insight Note */}
-            <div className="border border-[var(--border-hairline)] bg-[#111114] p-3.5">
+            <div
+              className={`border border-[var(--border-hairline)] bg-[#111114] p-3.5 ${
+                insight >= 40 ? 'border-l-2 border-l-[#790005]' : ''
+              }`}
+            >
               <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
-                Insight Note //
+                {insight >= 40 ? 'Insight 40+ // Verified Marginalia' : 'Insight Note //'}
               </p>
               <p className="mt-1.5 text-[13px] leading-[1.65] text-[#8A8A8E]">
                 {hunter.insightNote}
               </p>
             </div>
+
+            {insight === 99 && (
+              <div
+                data-insight-marginalia="drawer-99"
+                className="border border-[#790005]/60 bg-[#4A0404]/15 p-3.5"
+              >
+                <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
+                  // Insight 99 Whisper
+                </p>
+                <p className="mt-1.5 font-[var(--font-display)] text-[0.95rem] leading-[1.55] text-[#E8E4DC]">
+                  “{hunter.eldritchWhisper}”
+                </p>
+              </div>
+            )}
 
             {/* Weaknesses / Tactical Notes */}
             <div>

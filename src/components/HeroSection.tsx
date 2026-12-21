@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowDownRight } from 'lucide-react';
+import type { InsightLevel } from '../lib/insight';
 import { prefersReducedMotion } from '../lib/motion';
 
 interface AshParticle {
@@ -12,9 +13,20 @@ interface AshParticle {
   crimson: boolean;
 }
 
-export function HeroSection() {
+export interface HeroSectionProps {
+  insight: InsightLevel;
+}
+
+export function HeroSection({ insight }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const insightRef = useRef<InsightLevel>(insight);
+  const redrawRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    insightRef.current = insight;
+    redrawRef.current?.();
+  }, [insight]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -30,33 +42,39 @@ export function HeroSection() {
     let isInView = true;
     let lastTime = 0;
     let cachedHaze: CanvasGradient | null = null;
+    let cachedInsight: InsightLevel = insightRef.current;
     let particles: AshParticle[] = [];
 
     const createParticles = (count: number): AshParticle[] =>
       Array.from({ length: count }, (_, idx) => {
-        const crimson = idx % 11 === 0;
+        const crimson = idx % 8 === 0;
         return {
           x: Math.random() * width,
           y: Math.random() * height,
           r: crimson ? 1.4 + Math.random() * 1.4 : 0.7 + Math.random() * 1.2,
           vx: (Math.random() - 0.5) * 14,
           vy: -(9 + Math.random() * 17),
-          alpha: crimson ? 0.16 + Math.random() * 0.22 : 0.08 + Math.random() * 0.22,
+          alpha: crimson ? 0.18 + Math.random() * 0.24 : 0.08 + Math.random() * 0.22,
           crimson,
         };
       });
 
     const buildGradient = () => {
+      const level = insightRef.current;
+      cachedInsight = level;
+      const coreAlpha = level === 99 ? 0.36 : level === 40 ? 0.25 : 0.14;
+      const midAlpha = level === 99 ? 0.2 : level === 40 ? 0.13 : 0.06;
+
       const haze = ctx.createRadialGradient(
         width * 0.5,
-        height * 0.34,
-        12,
+        height * 0.36,
+        14,
         width * 0.5,
-        height * 0.34,
-        Math.max(width, height) * 0.48
+        height * 0.36,
+        Math.max(width, height) * 0.5
       );
-      haze.addColorStop(0, 'rgba(121, 0, 5, 0.16)');
-      haze.addColorStop(0.38, 'rgba(74, 4, 4, 0.08)');
+      haze.addColorStop(0, `rgba(121, 0, 5, ${coreAlpha})`);
+      haze.addColorStop(0.4, `rgba(74, 4, 4, ${midAlpha})`);
       haze.addColorStop(1, 'rgba(0, 0, 0, 0)');
       cachedHaze = haze;
     };
@@ -70,16 +88,45 @@ export function HeroSection() {
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildGradient();
-      const count = width < 600 ? 34 : 68;
+      const count = width < 600 ? 36 : 72;
       particles = createParticles(count);
     };
 
     const drawFrame = (dt: number) => {
+      const level = insightRef.current;
+      if (level !== cachedInsight) {
+        buildGradient();
+      }
+
       ctx.clearRect(0, 0, width, height);
 
       if (cachedHaze) {
         ctx.fillStyle = cachedHaze;
         ctx.fillRect(0, 0, width, height);
+      }
+
+      // Faint eclipse rings emerge as Insight rises to 40+ / 99
+      if (level >= 40) {
+        const cx = width * 0.5;
+        const cy = height * 0.38;
+        const baseR = Math.min(width, height) * 0.28;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+        ctx.strokeStyle =
+          level === 99 ? 'rgba(194, 91, 95, 0.24)' : 'rgba(194, 91, 95, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if (level === 99) {
+          ctx.beginPath();
+          ctx.setLineDash([4, 8]);
+          ctx.arc(cx, cy, baseR * 1.24, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(121, 0, 5, 0.32)';
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
       }
 
       for (const p of particles) {
@@ -93,13 +140,21 @@ export function HeroSection() {
           if (p.x < -8) p.x = width + 8;
           if (p.x > width + 8) p.x = -8;
         }
+        const boostedAlpha = p.crimson
+          ? Math.min(0.62, p.alpha * (level === 99 ? 1.55 : level === 40 ? 1.25 : 1))
+          : p.alpha;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = p.crimson
-          ? `rgba(121, 0, 5, ${p.alpha})`
-          : `rgba(232, 228, 220, ${p.alpha})`;
+          ? `rgba(121, 0, 5, ${boostedAlpha})`
+          : `rgba(232, 228, 220, ${boostedAlpha})`;
         ctx.fill();
       }
+    };
+
+    redrawRef.current = () => {
+      buildGradient();
+      drawFrame(0);
     };
 
     const stopLoop = () => {
@@ -165,6 +220,7 @@ export function HeroSection() {
     startLoop();
 
     return () => {
+      redrawRef.current = null;
       stopLoop();
       observer.disconnect();
       window.removeEventListener('resize', onResize);
@@ -185,13 +241,12 @@ export function HeroSection() {
         aria-hidden="true"
       />
 
-      {/* Vertical center axis hairline with top reticle */}
+      {/* Vertical center axis hairline */}
       <div
         className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[var(--border-hairline)] lg:block"
         aria-hidden="true"
       />
 
-      {/* Subtle corner brackets for hero viewport frame */}
       <div className="shell-container relative z-10 flex flex-1 flex-col justify-between py-10 lg:py-16">
         {/* Top telemetry row */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
@@ -206,7 +261,9 @@ export function HeroSection() {
         <div className="mx-auto my-auto flex max-w-4xl flex-col items-center py-14 text-center lg:py-20">
           <div className="mb-5 flex items-center gap-3 text-[12px] uppercase tracking-[0.22em] text-[#8A8A8E]">
             <span className="h-px w-8 bg-[#790005]" aria-hidden="true" />
-            <span>Unofficial Fan Tribute</span>
+            <span>
+              {insight === 99 ? 'Blood Moon Descends' : insight === 40 ? 'The Veil Thins' : 'Unofficial Fan Tribute'}
+            </span>
             <span className="h-px w-8 bg-[#790005]" aria-hidden="true" />
           </div>
 
@@ -253,7 +310,7 @@ export function HeroSection() {
             Idx // 00<span className="hidden sm:inline"> — Prologue</span>
           </span>
           <span className="hidden justify-center lg:flex">
-            Seek Paleblood to Transcend
+            {insight === 99 ? 'Behold a Paleblood Sky' : 'Seek Paleblood to Transcend'}
           </span>
           <span className="whitespace-nowrap text-right text-[#E8E4DC]/75">Scroll to Enter</span>
         </div>

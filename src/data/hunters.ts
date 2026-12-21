@@ -1,3 +1,5 @@
+import type { PlateVariant } from '../components/PlateArtwork';
+
 export type HunterClassification =
   | 'Old Hunter'
   | 'Church Hunter'
@@ -20,7 +22,9 @@ export interface HunterDossier {
   signatureArmament: string;
   weaknesses: string[];
   insightNote: string;
+  eldritchWhisper: string;
   plateId: string;
+  plateVariant: PlateVariant;
   tone: PlateTone;
 }
 
@@ -45,7 +49,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Parry & Visceral', 'Arcane', 'Bolt'],
     insightNote:
       'Siderite forged in ancient skies; his quickstep carries the faint echo of the Old Hunter Bone.',
+    eldritchWhisper:
+      'The chair remembers every hunter who begged to forget the morning.',
     plateId: 'PLT-H01',
+    plateVariant: 'gehrman',
     tone: 'ash',
   },
   {
@@ -68,7 +75,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Parry & Visceral', 'Bolt', 'Rapid Poison'],
     insightNote:
       'Her final phase ignites crimson blood trails with pale fire, echoing the Vileblood court she abandoned.',
+    eldritchWhisper:
+      'Behind the cracked dial, the tide still calls out for the orphan washed ashore.',
     plateId: 'PLT-H02',
+    plateVariant: 'lady-maria',
     tone: 'blood',
   },
   {
@@ -91,7 +101,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Fire', 'Tiny Music Box', 'Parry & Visceral'],
     insightNote:
       'The lullaby forces a brief tremor of memory—twice as a man, once more after the beast takes hold.',
+    eldritchWhisper:
+      'Even after the brass stops turning, the yard echoes with a lullaby no one sings.',
     plateId: 'PLT-H03',
+    plateVariant: 'father-gascoigne',
     tone: 'void',
   },
   {
@@ -114,7 +127,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Serrated (Phase 1)', 'Fire', 'Arcane Resistance Shift'],
     insightNote:
       'Radiant pale cyan energy splits the stone arena once his composure returns in the second movement.',
+    eldritchWhisper:
+      'The blade never spoke words—only the silver silence of a sky older than Yharnam.',
     plateId: 'PLT-H04',
+    plateVariant: 'ludwig',
     tone: 'ash',
   },
   {
@@ -137,7 +153,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Poise Break', 'Parry & Visceral', 'Mid-Range Spacing'],
     insightNote:
       'Refers to the pale moon and dreams long past—hinting she once walked the Dream herself.',
+    eldritchWhisper:
+      'To those who listen past the feathers, the crow keeps count of every bell tolled.',
     plateId: 'PLT-H05',
+    plateVariant: 'eileen',
     tone: 'void',
   },
   {
@@ -160,7 +179,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Non-Combatant', 'Dream Anchor', 'Insight Bound'],
     insightNote:
       'At zero Insight she slumbers motionless; the dream only grants her voice once one perceives beyond the veil.',
+    eldritchWhisper:
+      'Her hands bleed pale mercury; when you close your eyes, she watches the red horizon.',
     plateId: 'PLT-H06',
+    plateVariant: 'plain-doll',
     tone: 'ash',
   },
   {
@@ -183,7 +205,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Fire', 'Serrated', 'Numbing Mist'],
     insightNote:
       'Touching the skull left upon the altar behind her unlocks the forbidden password into Byrgenwerth.',
+    eldritchWhisper:
+      'The pendant carries no healing grace—only a vow whispered beneath unblinking spires.',
     plateId: 'PLT-H07',
+    plateVariant: 'vicar-amelia',
     tone: 'blood',
   },
   {
@@ -206,7 +231,10 @@ export const HUNTERS: readonly HunterDossier[] = [
     weaknesses: ['Bolt', 'Arcane', 'Rally Recovery'],
     insightNote:
       'Its signature gaze strips health to a single thread; aggressive Rally counters turn despair into survival.',
+    eldritchWhisper:
+      'You did not enter the dream to end the hunt. You were summoned to keep its cradle warm.',
     plateId: 'PLT-H08',
+    plateVariant: 'moon-presence',
     tone: 'blood',
   },
 ] as const;

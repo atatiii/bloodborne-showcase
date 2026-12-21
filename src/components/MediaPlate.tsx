@@ -1,4 +1,6 @@
 import type { PlateTone } from '../data/hunters';
+import type { InsightLevel } from '../lib/insight';
+import { PlateArtwork, type PlateVariant } from './PlateArtwork';
 
 export type MediaPlateAspect = '16/9' | '4/3' | '3/4' | '1/1' | '21/9';
 
@@ -10,6 +12,9 @@ export interface MediaPlateProps {
   imageSrc?: string;
   alt?: string;
   tone?: PlateTone;
+  plateVariant?: PlateVariant;
+  weaponForm?: 'folded' | 'transformed';
+  insight?: InsightLevel;
   className?: string;
 }
 
@@ -41,6 +46,9 @@ export function MediaPlate({
   imageSrc,
   alt,
   tone = 'void',
+  plateVariant,
+  weaponForm = 'folded',
+  insight = 0,
   className = '',
 }: MediaPlateProps) {
   return (
@@ -58,7 +66,7 @@ export function MediaPlate({
 
       {/* Subtle architectural crosshair grid */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(232,228,220,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(232,228,220,0.4) 1px, transparent 1px)',
@@ -67,7 +75,7 @@ export function MediaPlate({
         aria-hidden="true"
       />
 
-      {/* Optional swap-in image with zero CLS */}
+      {/* Optional swap-in image with zero CLS; hides procedural SVG when supplied */}
       {imageSrc ? (
         <img
           src={imageSrc}
@@ -75,19 +83,17 @@ export function MediaPlate({
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-quint-out)] group-hover:scale-[1.03]"
           loading="lazy"
         />
+      ) : plateVariant ? (
+        <PlateArtwork variant={plateVariant} form={weaponForm} insight={insight} />
       ) : (
         <div
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
           aria-hidden="true"
         >
-          {/* Minimalist geometric reticle emblem */}
           <div className="relative h-14 w-14 opacity-25">
             <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[#E8E4DC]" />
             <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-[#E8E4DC]" />
             <span className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 border border-[#E8E4DC]" />
-            {tone === 'blood' && (
-              <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-[#790005]" />
-            )}
           </div>
         </div>
       )}

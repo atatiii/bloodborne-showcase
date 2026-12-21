@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import {
+  formatInsightCode,
+  getInsightAnnouncement,
+  nextInsightLevel,
+  type InsightLevel,
+} from '../lib/insight';
 
 const NAV_ITEMS = [
   { label: 'Hunt', href: '#hunt', id: 'hunt' },
@@ -10,7 +16,12 @@ const NAV_ITEMS = [
   { label: 'Arsenal', href: '#arsenal', id: 'arsenal' },
 ] as const;
 
-export function HeaderHUD() {
+export interface HeaderHUDProps {
+  insight: InsightLevel;
+  onCycleInsight: () => void;
+}
+
+export function HeaderHUD({ insight, onCycleInsight }: HeaderHUDProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('#hunt');
   const headerRef = useRef<HTMLElement | null>(null);
@@ -136,21 +147,46 @@ export function HeaderHUD() {
           <div className="flex items-center justify-start lg:justify-center">
             <a
               href="#hunt"
-              className="flex items-center gap-2 whitespace-nowrap text-[12px] uppercase tracking-[0.16em] text-[#E8E4DC]"
+              className="flex items-center gap-2 whitespace-nowrap text-[11px] uppercase tracking-[0.12em] text-[#E8E4DC] sm:text-[12px] sm:tracking-[0.16em]"
             >
               <span
-                className="inline-block h-1.5 w-1.5 bg-[#790005]"
+                className="inline-block h-1.5 w-1.5 shrink-0 bg-[#790005]"
                 aria-hidden="true"
               />
               <span>Yharnam // Archive</span>
             </a>
           </div>
 
-          {/* Right HUD status + mobile trigger */}
-          <div className="flex items-center justify-end gap-3">
-            <span className="hidden text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E] lg:inline">
-              Blood Moon // 01
+          {/* Right Insight toggle + mobile trigger */}
+          <div className="flex items-center justify-end gap-2 sm:gap-3">
+            <span className="sr-only" aria-live="polite">
+              {getInsightAnnouncement(insight)}
             </span>
+            <button
+              type="button"
+              data-insight-toggle
+              onClick={onCycleInsight}
+              aria-label={`Insight level ${formatInsightCode(insight)}. Click to switch to ${formatInsightCode(nextInsightLevel(insight))}.`}
+              className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap border px-2 text-[11px] uppercase tracking-[0.1em] transition-colors duration-[250ms] sm:px-2.5 sm:text-[12px] ${
+                insight === 99
+                  ? 'border-[#790005] bg-[#4A0404]/30 text-[#E8E4DC]'
+                  : insight === 40
+                    ? 'border-[#790005]/70 bg-[#0A0A0C] text-[#E8E4DC]'
+                    : 'border-[var(--border-hairline)] bg-black/50 text-[#8A8A8E] hover:border-[#790005] hover:text-[#E8E4DC]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-block h-1.5 w-1.5 shrink-0 ${
+                  insight === 99
+                    ? 'insight-pulse-dot bg-[#C25B5F]'
+                    : insight === 40
+                      ? 'bg-[#C25B5F]'
+                      : 'bg-[#8A8A8E]/70'
+                }`}
+              />
+              <span>Insight // {formatInsightCode(insight)}</span>
+            </button>
             <button
               ref={toggleBtnRef}
               type="button"
@@ -158,7 +194,7 @@ export function HeaderHUD() {
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-panel"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="flex h-7 w-7 items-center justify-center border border-[var(--border-hairline)] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005] lg:hidden"
+              className="flex h-7 w-7 shrink-0 items-center justify-center border border-[var(--border-hairline)] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005] lg:hidden"
             >
               {menuOpen ? <X size={14} strokeWidth={1.5} /> : <Menu size={14} strokeWidth={1.5} />}
             </button>

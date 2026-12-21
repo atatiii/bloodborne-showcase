@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { HUNTERS, type HunterDossier } from '../data/hunters';
+import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 export interface HunterMarqueeProps {
+  insight: InsightLevel;
   isPaused?: boolean;
   onSelectHunter?: (hunterId: string, triggerEl: HTMLButtonElement) => void;
 }
 
-export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarqueeProps) {
+export function HunterMarquee({
+  insight,
+  isPaused = false,
+  onSelectHunter,
+}: HunterMarqueeProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const hoverPausedRef = useRef(false);
@@ -145,6 +151,8 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
           subtitle={hunter.arena}
           aspectRatio="3/4"
           tone={hunter.tone}
+          plateVariant={hunter.plateVariant}
+          insight={insight}
         />
       </div>
 

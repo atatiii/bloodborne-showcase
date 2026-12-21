@@ -1,8 +1,13 @@
 import { useEffect, useRef } from 'react';
+import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
-export function LoreIntro() {
+export interface LoreIntroProps {
+  insight: InsightLevel;
+}
+
+export function LoreIntro({ insight }: LoreIntroProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -74,6 +79,20 @@ export function LoreIntro() {
               bolt their doors against the baying streets while contracted hunters step from the
               Workshop to contain what the Healing Church could never confess.
             </p>
+            {insight >= 40 && (
+              <div
+                data-insight-marginalia="lore-intro"
+                className="mt-6 w-full border border-[var(--border-hairline)] border-l-2 border-l-[#790005] bg-[#0A0A0C] px-4 py-3 text-left"
+              >
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
+                  // Insight 40+ Marginalia
+                </p>
+                <p className="mt-1 text-[13px] leading-[1.6] text-[#E8E4DC]/85">
+                  The sky above the ward is never empty. Clinging quietly to the stone arches,
+                  lesser Amygdala wait for eyes capable of noticing their silhouettes.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -86,6 +105,8 @@ export function LoreIntro() {
               subtitle="Spire Axis & Grand Steps"
               aspectRatio="16/9"
               tone="void"
+              plateVariant="cathedral-spires"
+              insight={insight}
             />
           </div>
           <div data-reveal>
@@ -95,6 +116,8 @@ export function LoreIntro() {
               subtitle="Workshop Terrace & Pale Flowers"
               aspectRatio="16/9"
               tone="blood"
+              plateVariant="hunters-dream"
+              insight={insight}
             />
           </div>
         </div>
