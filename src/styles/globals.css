@@ -185,6 +185,58 @@
   animation: insight-vignette-pulse 4.2s ease-in-out infinite;
 }
 
+/* Archival sharp-edge master volume slider */
+.archival-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1px;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    #790005 0%,
+    #C25B5F var(--vol-pct, 75%),
+    rgba(255, 255, 255, 0.22) var(--vol-pct, 75%),
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  outline: none;
+}
+
+.archival-volume-slider:focus-visible {
+  outline: 1px solid var(--ink-bone);
+  outline-offset: 6px;
+}
+
+.archival-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 5px;
+  height: 11px;
+  border-radius: 0px;
+  background-color: #E8E4DC;
+  border: 1px solid #790005;
+  cursor: pointer;
+}
+
+.archival-volume-slider::-moz-range-track {
+  height: 1px;
+  border-radius: 0px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.archival-volume-slider::-moz-range-progress {
+  height: 1px;
+  background: #790005;
+}
+
+.archival-volume-slider::-moz-range-thumb {
+  width: 5px;
+  height: 11px;
+  border-radius: 0px;
+  background-color: #E8E4DC;
+  border: 1px solid #790005;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

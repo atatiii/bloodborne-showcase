@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Menu, Volume2, VolumeX, X } from 'lucide-react';
 import {
   formatInsightCode,
@@ -21,6 +21,8 @@ export interface HeaderHUDProps {
   onCycleInsight: () => void;
   sfxEnabled: boolean;
   onToggleSfx: () => void;
+  volume: number;
+  onVolumeChange: (value: number) => void;
 }
 
 export function HeaderHUD({
@@ -28,6 +30,8 @@ export function HeaderHUD({
   onCycleInsight,
   sfxEnabled,
   onToggleSfx,
+  volume,
+  onVolumeChange,
 }: HeaderHUDProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('#hunt');
@@ -122,7 +126,7 @@ export function HeaderHUD({
       <div className="shell-container">
         <nav
           aria-label="Primary navigation"
-          className="flex h-[37px] items-center justify-between gap-3 lg:grid lg:h-[39px] lg:grid-cols-3"
+          className="flex h-[37px] items-center justify-between gap-1.5 lg:grid lg:h-[39px] lg:grid-cols-[1fr_auto_1fr] lg:gap-3"
         >
           {/* Left desktop links */}
           <ul className="hidden items-center gap-4 lg:flex">
@@ -154,7 +158,7 @@ export function HeaderHUD({
           <div className="flex items-center justify-start lg:justify-center">
             <a
               href="#hunt"
-              className="flex items-center gap-2 whitespace-nowrap text-[11px] uppercase tracking-[0.12em] text-[#E8E4DC] sm:text-[12px] sm:tracking-[0.16em]"
+              className="flex items-center gap-1.5 whitespace-nowrap text-[11px] uppercase tracking-[0.08em] text-[#E8E4DC] sm:gap-2 sm:text-[12px] sm:tracking-[0.16em]"
             >
               <span
                 className="inline-block h-1.5 w-1.5 shrink-0 bg-[#790005]"
@@ -192,12 +196,31 @@ export function HeaderHUD({
               )}
               <span className="hidden sm:inline">Audio // {sfxEnabled ? 'ON' : 'OFF'}</span>
             </button>
+            {sfxEnabled && (
+              <div className="hidden h-7 items-center gap-2 border border-[var(--border-hairline)] bg-black/50 px-2 sm:inline-flex">
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={volume}
+                  onChange={(e) => onVolumeChange(Number.parseFloat(e.target.value))}
+                  aria-label="Master volume"
+                  data-volume-slider
+                  className="archival-volume-slider w-[68px]"
+                  style={{ '--vol-pct': `${Math.round(volume * 100)}%` } as CSSProperties}
+                />
+                <span className="w-[3ch] text-right text-[10px] uppercase tracking-[0.06em] text-[#8A8A8E] tabular-nums">
+                  {Math.round(volume * 100)}
+                </span>
+              </div>
+            )}
             <button
               type="button"
               data-insight-toggle
               onClick={onCycleInsight}
               aria-label={`Insight level ${formatInsightCode(insight)}. Click to switch to ${formatInsightCode(nextInsightLevel(insight))}.`}
-              className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap border px-2 text-[11px] uppercase tracking-[0.1em] transition-colors duration-[250ms] sm:px-2.5 sm:text-[12px] ${
+              className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap border px-1.5 text-[10.5px] uppercase tracking-[0.06em] transition-colors duration-[250ms] sm:px-2.5 sm:text-[12px] sm:tracking-[0.1em] ${
                 insight === 99
                   ? 'border-[#790005] bg-[#4A0404]/30 text-[#E8E4DC]'
                   : insight === 40
@@ -260,6 +283,26 @@ export function HeaderHUD({
                 );
               })}
             </ul>
+            <div className="mt-3 flex items-center gap-3 border border-[var(--border-hairline)] bg-black/50 px-3 py-2.5">
+              <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-[#8A8A8E]">
+                Volume
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={volume}
+                onChange={(e) => onVolumeChange(Number.parseFloat(e.target.value))}
+                aria-label="Master volume"
+                data-volume-slider-mobile
+                className="archival-volume-slider min-w-0 flex-1"
+                style={{ '--vol-pct': `${Math.round(volume * 100)}%` } as CSSProperties}
+              />
+              <span className="w-[4ch] shrink-0 text-right text-[11px] uppercase tracking-[0.08em] text-[#E8E4DC] tabular-nums">
+                {Math.round(volume * 100)}%
+              </span>
+            </div>
             <p className="mt-3 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E]">
               Blood Moon // Unofficial Tribute
             </p>

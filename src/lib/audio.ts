@@ -1,10 +1,13 @@
 import type { InsightLevel } from './insight';
 
 const STORAGE_KEY = 'yharnam_sfx_enabled';
+const VOLUME_STORAGE_KEY = 'yharnam_master_volume';
+const DEFAULT_MASTER_VOLUME = 0.75;
 const TRACK_URL = '/audio/theme.mp3';
 const TARGET_TRACK_GAIN = 0.28;
 
 let audioCtx: AudioContext | null = null;
+let masterBusGain: GainNode | null = null;
 let cachedNoiseBuffer: AudioBuffer | null = null;
 let cachedWindBuffer: AudioBuffer | null = null;
 
@@ -49,6 +52,63 @@ export function writeStoredSfx(enabled: boolean): void {
   } catch {
     // ignore private browsing / storage quota errors
   }
+}
+
+function clampVolume(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_MASTER_VOLUME;
+  return Math.min(1, Math.max(0, value));
+}
+
+export function readStoredVolume(): number {
+  if (typeof window === 'undefined') return DEFAULT_MASTER_VOLUME;
+  try {
+    const raw = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+    if (raw === null) return DEFAULT_MASTER_VOLUME;
+    const parsed = Number.parseFloat(raw);
+    return Number.isFinite(parsed) ? clampVolume(parsed) : DEFAULT_MASTER_VOLUME;
+  } catch {
+    return DEFAULT_MASTER_VOLUME;
+  }
+}
+
+export function writeStoredVolume(value: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(VOLUME_STORAGE_KEY, String(clampVolume(value)));
+  } catch {
+    // ignore private browsing / storage quota errors
+  }
+}
+
+let masterVolume = readStoredVolume();
+
+export function getVolume(): number {
+  return masterVolume;
+}
+
+export function setVolume(value: number): void {
+  const clamped = clampVolume(value);
+  masterVolume = clamped;
+  writeStoredVolume(clamped);
+
+  if (audioCtx && masterBusGain) {
+    try {
+      const now = audioCtx.currentTime;
+      masterBusGain.gain.cancelScheduledValues(now);
+      masterBusGain.gain.setTargetAtTime(clamped, now, 0.03);
+    } catch {
+      // safe no-op if context closed
+    }
+  }
+}
+
+function getMasterBus(ctx: AudioContext): GainNode {
+  if (!masterBusGain) {
+    masterBusGain = ctx.createGain();
+    masterBusGain.gain.setValueAtTime(masterVolume, ctx.currentTime);
+    masterBusGain.connect(ctx.destination);
+  }
+  return masterBusGain;
 }
 
 function getAudioContext(): AudioContext | null {
@@ -185,7 +245,7 @@ function ensureSoundtrack(ctx: AudioContext, level: InsightLevel): SoundtrackNod
     source.connect(lowpass);
     lowpass.connect(lowshelf);
     lowshelf.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(getMasterBus(ctx));
 
     soundtrack = { el, source, lowpass, lowshelf, gain };
     return soundtrack;
@@ -228,7 +288,7 @@ export function startAmbientBed(level: InsightLevel): void {
   const masterGain = ctx.createGain();
   masterGain.gain.setValueAtTime(0.0001, now);
   masterGain.gain.linearRampToValueAtTime(targetGain, now + 1.4);
-  masterGain.connect(ctx.destination);
+  masterGain.connect(getMasterBus(ctx));
 
   // Layer 1: Looping filtered cathedral wind
   const windSource = ctx.createBufferSource();
@@ -494,7 +554,7 @@ export function playTransformSfx(form: 'folded' | 'transformed'): void {
 
   noise.connect(filter);
   filter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
+  noiseGain.connect(getMasterBus(ctx));
   noise.start(now);
   noise.stop(now + 0.065);
 
@@ -523,7 +583,7 @@ export function playTransformSfx(form: 'folded' | 'transformed'): void {
   mod.connect(modGain);
   modGain.connect(carrier.frequency);
   carrier.connect(pingGain);
-  pingGain.connect(ctx.destination);
+  pingGain.connect(getMasterBus(ctx));
 
   mod.start(now);
   carrier.start(now);
@@ -560,7 +620,7 @@ export function playInsightSfx(level: InsightLevel): void {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(getMasterBus(ctx));
 
     osc.start(now);
     osc.stop(now + 0.72);
@@ -587,7 +647,7 @@ export function playDrawerSfx(opening: boolean): void {
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getMasterBus(ctx));
   osc.start(now);
   osc.stop(now + 0.07);
 }

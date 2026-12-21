@@ -4,6 +4,8 @@ import {
   playDrawerSfx,
   playInsightSfx,
   readStoredSfx,
+  readStoredVolume,
+  setVolume,
   startAudioSession,
   stopAudioSession,
   updateAudioInsight,
@@ -34,6 +36,7 @@ export function App() {
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => readStoredSfx());
+  const [volume, setVolumeState] = useState<number>(() => readStoredVolume());
   const sfxEnabledRef = useRef<boolean>(sfxEnabled);
   const insightRef = useRef<InsightLevel>(insight);
 
@@ -124,6 +127,16 @@ export function App() {
     });
   }, []);
 
+  const handleVolumeChange = useCallback((nextVol: number) => {
+    setVolumeState(nextVol);
+    setVolume(nextVol);
+    if (!sfxEnabledRef.current && nextVol > 0) {
+      setSfxEnabled(true);
+      playDrawerSfx(true);
+      startAudioSession(insightRef.current);
+    }
+  }, []);
+
   const handleCycleInsight = useCallback(() => {
     setInsight((prev) => {
       const next = nextInsightLevel(prev);
@@ -176,6 +189,8 @@ export function App() {
         onCycleInsight={handleCycleInsight}
         sfxEnabled={sfxEnabled}
         onToggleSfx={handleToggleSfx}
+        volume={volume}
+        onVolumeChange={handleVolumeChange}
       />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <HeroSection insight={insight} />
