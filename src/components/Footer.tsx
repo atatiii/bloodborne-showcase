@@ -59,7 +59,7 @@ export function Footer() {
 
           <div className="flex flex-col justify-between text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E] md:col-span-3 md:items-end md:text-right">
             <span>Plates // Archival Schematics</span>
-            <span className="mt-2 md:mt-0">Archival Tribute // v1.0</span>
+            <span className="mt-2 md:mt-0">Archival Tribute // v1.1</span>
           </div>
         </div>
       </div>

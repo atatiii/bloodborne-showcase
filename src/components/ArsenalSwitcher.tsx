@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TRICK_WEAPONS } from '../data/weapons';
+import { playTransformSfx } from '../lib/audio';
 import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
@@ -9,9 +10,14 @@ type WeaponForm = 'folded' | 'transformed';
 export interface ArsenalSwitcherProps {
   insight: InsightLevel;
   isDrawerOpen?: boolean;
+  sfxEnabled?: boolean;
 }
 
-export function ArsenalSwitcher({ insight, isDrawerOpen = false }: ArsenalSwitcherProps) {
+export function ArsenalSwitcher({
+  insight,
+  isDrawerOpen = false,
+  sfxEnabled = false,
+}: ArsenalSwitcherProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const formReadoutRef = useRef<HTMLDivElement | null>(null);
@@ -19,10 +25,15 @@ export function ArsenalSwitcher({ insight, isDrawerOpen = false }: ArsenalSwitch
   const prevWeaponRef = useRef(0);
   const isInViewRef = useRef(false);
   const isDrawerOpenRef = useRef(isDrawerOpen);
+  const sfxEnabledRef = useRef(sfxEnabled);
 
   useEffect(() => {
     isDrawerOpenRef.current = isDrawerOpen;
   }, [isDrawerOpen]);
+
+  useEffect(() => {
+    sfxEnabledRef.current = sfxEnabled;
+  }, [sfxEnabled]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [form, setForm] = useState<WeaponForm>('folded');
@@ -137,7 +148,13 @@ export function ArsenalSwitcher({ insight, isDrawerOpen = false }: ArsenalSwitch
       if (!activeInside && !isInViewRef.current) return;
 
       event.preventDefault();
-      setForm((prev) => (prev === 'folded' ? 'transformed' : 'folded'));
+      setForm((prev) => {
+        const next: WeaponForm = prev === 'folded' ? 'transformed' : 'folded';
+        if (sfxEnabledRef.current) {
+          playTransformSfx(next);
+        }
+        return next;
+      });
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -238,7 +255,12 @@ export function ArsenalSwitcher({ insight, isDrawerOpen = false }: ArsenalSwitch
               <button
                 type="button"
                 aria-keyshortcuts="L"
-                onClick={() => setForm('folded')}
+                onClick={() => {
+                  if (form !== 'folded') {
+                    setForm('folded');
+                    if (sfxEnabled) playTransformSfx('folded');
+                  }
+                }}
                 aria-pressed={form === 'folded'}
                 className={`border px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] transition-colors duration-[250ms] ${
                   form === 'folded'
@@ -251,7 +273,12 @@ export function ArsenalSwitcher({ insight, isDrawerOpen = false }: ArsenalSwitch
               <button
                 type="button"
                 aria-keyshortcuts="L"
-                onClick={() => setForm('transformed')}
+                onClick={() => {
+                  if (form !== 'transformed') {
+                    setForm('transformed');
+                    if (sfxEnabled) playTransformSfx('transformed');
+                  }
+                }}
                 aria-pressed={form === 'transformed'}
                 className={`border px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] transition-colors duration-[250ms] ${
                   form === 'transformed'

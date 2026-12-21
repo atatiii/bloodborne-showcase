@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HUNTERS } from './data/hunters';
 import {
+  playDrawerSfx,
+  playInsightSfx,
+  readStoredSfx,
+  writeStoredSfx,
+} from './lib/audio';
+import {
   formatInsightCode,
   nextInsightLevel,
   readStoredInsight,
@@ -24,10 +30,17 @@ export function App() {
   const triggerElRef = useRef<HTMLButtonElement | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => readStoredSfx());
+  const sfxEnabledRef = useRef<boolean>(sfxEnabled);
 
   useEffect(() => {
     writeStoredInsight(insight);
   }, [insight]);
+
+  useEffect(() => {
+    sfxEnabledRef.current = sfxEnabled;
+    writeStoredSfx(sfxEnabled);
+  }, [sfxEnabled]);
 
   useEffect(() => {
     const controller = initLenisSync();
@@ -81,16 +94,38 @@ export function App() {
     }
   }, [activeHunterId]);
 
+  const handleToggleSfx = useCallback(() => {
+    setSfxEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        playDrawerSfx(true);
+      }
+      return next;
+    });
+  }, []);
+
   const handleCycleInsight = useCallback(() => {
-    setInsight((prev) => nextInsightLevel(prev));
+    setInsight((prev) => {
+      const next = nextInsightLevel(prev);
+      if (sfxEnabledRef.current) {
+        playInsightSfx(next);
+      }
+      return next;
+    });
   }, []);
 
   const handleSelectHunter = useCallback((hunterId: string, triggerEl: HTMLButtonElement) => {
     triggerElRef.current = triggerEl;
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(true);
+    }
     setActiveHunterId(hunterId);
   }, []);
 
   const handleCloseDrawer = useCallback(() => {
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(false);
+    }
     setActiveHunterId(null);
     const trigger = triggerElRef.current;
     if (trigger) {
@@ -115,7 +150,12 @@ export function App() {
       >
         Skip to main content
       </a>
-      <HeaderHUD insight={insight} onCycleInsight={handleCycleInsight} />
+      <HeaderHUD
+        insight={insight}
+        onCycleInsight={handleCycleInsight}
+        sfxEnabled={sfxEnabled}
+        onToggleSfx={handleToggleSfx}
+      />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <HeroSection insight={insight} />
         <LoreIntro insight={insight} />
@@ -127,13 +167,18 @@ export function App() {
         <PullQuote insight={insight} />
         <LoreTimeline insight={insight} />
         <OdometerStats />
-        <ArsenalSwitcher insight={insight} isDrawerOpen={activeHunterId !== null} />
+        <ArsenalSwitcher
+          insight={insight}
+          isDrawerOpen={activeHunterId !== null}
+          sfxEnabled={sfxEnabled}
+        />
       </main>
       <Footer />
       <DossierDrawer
         hunters={HUNTERS}
         activeHunterId={activeHunterId}
         insight={insight}
+        sfxEnabled={sfxEnabled}
         onClose={handleCloseDrawer}
         onNavigate={handleNavigateDrawer}
       />

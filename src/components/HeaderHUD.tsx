@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Volume2, VolumeX, X } from 'lucide-react';
 import {
   formatInsightCode,
   getInsightAnnouncement,
@@ -19,9 +19,16 @@ const NAV_ITEMS = [
 export interface HeaderHUDProps {
   insight: InsightLevel;
   onCycleInsight: () => void;
+  sfxEnabled: boolean;
+  onToggleSfx: () => void;
 }
 
-export function HeaderHUD({ insight, onCycleInsight }: HeaderHUDProps) {
+export function HeaderHUD({
+  insight,
+  onCycleInsight,
+  sfxEnabled,
+  onToggleSfx,
+}: HeaderHUDProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('#hunt');
   const headerRef = useRef<HTMLElement | null>(null);
@@ -157,11 +164,34 @@ export function HeaderHUD({ insight, onCycleInsight }: HeaderHUDProps) {
             </a>
           </div>
 
-          {/* Right Insight toggle + mobile trigger */}
-          <div className="flex items-center justify-end gap-2 sm:gap-3">
+          {/* Right SFX + Insight toggles + mobile trigger */}
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2.5">
             <span className="sr-only" aria-live="polite">
               {getInsightAnnouncement(insight)}
             </span>
+            <button
+              type="button"
+              data-sfx-toggle
+              onClick={onToggleSfx}
+              aria-pressed={sfxEnabled}
+              aria-label={
+                sfxEnabled
+                  ? 'Sound effects on. Click to mute.'
+                  : 'Sound effects off. Click to enable.'
+              }
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border text-[11px] uppercase tracking-[0.1em] transition-colors duration-[250ms] sm:w-auto sm:px-2 sm:text-[12px] ${
+                sfxEnabled
+                  ? 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC]'
+                  : 'border-[var(--border-hairline)] bg-black/50 text-[#8A8A8E] hover:border-[#790005] hover:text-[#E8E4DC]'
+              }`}
+            >
+              {sfxEnabled ? (
+                <Volume2 size={12} strokeWidth={1.5} aria-hidden="true" className="text-[#C25B5F]" />
+              ) : (
+                <VolumeX size={12} strokeWidth={1.5} aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">SFX // {sfxEnabled ? 'ON' : 'OFF'}</span>
+            </button>
             <button
               type="button"
               data-insight-toggle

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { HunterDossier } from '../data/hunters';
+import { playDrawerSfx } from '../lib/audio';
 import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
@@ -9,6 +10,7 @@ export interface DossierDrawerProps {
   hunters: readonly HunterDossier[];
   activeHunterId: string | null;
   insight: InsightLevel;
+  sfxEnabled?: boolean;
   onClose: () => void;
   onNavigate: (hunterId: string) => void;
 }
@@ -20,6 +22,7 @@ export function DossierDrawer({
   hunters,
   activeHunterId,
   insight,
+  sfxEnabled = false,
   onClose,
   onNavigate,
 }: DossierDrawerProps) {
@@ -176,11 +179,13 @@ export function DossierDrawer({
       }
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
+        if (sfxEnabled) playDrawerSfx(true);
         onNavigate(prevHunter.id);
         return;
       }
       if (event.key === 'ArrowRight') {
         event.preventDefault();
+        if (sfxEnabled) playDrawerSfx(true);
         onNavigate(nextHunter.id);
         return;
       }
@@ -207,7 +212,7 @@ export function DossierDrawer({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeHunterId, nextHunter, onClose, onNavigate, prevHunter]);
+  }, [activeHunterId, nextHunter, onClose, onNavigate, prevHunter, sfxEnabled]);
 
   if (!hunter || !prevHunter || !nextHunter) {
     return null;
@@ -401,7 +406,10 @@ export function DossierDrawer({
           <button
             type="button"
             data-drawer-prev
-            onClick={() => onNavigate(prevHunter.id)}
+            onClick={() => {
+              if (sfxEnabled) playDrawerSfx(true);
+              onNavigate(prevHunter.id);
+            }}
             className="flex min-w-0 items-center gap-2 border border-[var(--border-hairline)] bg-[#0A0A0C] px-3 py-2 text-[12px] uppercase tracking-[0.1em] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005]"
           >
             <ChevronLeft size={14} strokeWidth={1.5} className="shrink-0" />
@@ -415,7 +423,10 @@ export function DossierDrawer({
           <button
             type="button"
             data-drawer-next
-            onClick={() => onNavigate(nextHunter.id)}
+            onClick={() => {
+              if (sfxEnabled) playDrawerSfx(true);
+              onNavigate(nextHunter.id);
+            }}
             className="flex min-w-0 items-center gap-2 border border-[var(--border-hairline)] bg-[#0A0A0C] px-3 py-2 text-[12px] uppercase tracking-[0.1em] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005]"
           >
             <span className="truncate">{nextHunter.name}</span>
