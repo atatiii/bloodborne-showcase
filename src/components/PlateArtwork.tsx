@@ -1,4 +1,7 @@
 import type { InsightLevel } from '../lib/insight';
+import { WeaponSchematic, type WeaponVariant } from './WeaponSchematic';
+
+export type { WeaponVariant };
 
 export type PlateVariant =
   | 'cathedral-spires'
@@ -11,9 +14,7 @@ export type PlateVariant =
   | 'plain-doll'
   | 'vicar-amelia'
   | 'moon-presence'
-  | 'saw-cleaver'
-  | 'hunter-axe'
-  | 'threaded-cane';
+  | WeaponVariant;
 
 export interface PlateArtworkProps {
   variant: PlateVariant;
@@ -346,6 +347,10 @@ function renderMotif(variant: PlateVariant, form: 'folded' | 'transformed') {
 }
 
 export function PlateArtwork({ variant, form = 'folded', insight = 0 }: PlateArtworkProps) {
+  if (variant === 'saw-cleaver' || variant === 'hunter-axe' || variant === 'threaded-cane') {
+    return <WeaponSchematic weapon={variant} form={form} insight={insight} />;
+  }
+
   const eldritchOpacity = insight === 99 ? 0.42 : insight === 40 ? 0.26 : 0;
 
   return (
@@ -355,7 +360,6 @@ export function PlateArtwork({ variant, form = 'folded', insight = 0 }: PlateArt
       fill="none"
       aria-hidden="true"
       data-plate-artwork={variant}
-      data-plate-form={variant === 'saw-cleaver' || variant === 'hunter-axe' || variant === 'threaded-cane' ? form : undefined}
       className="pointer-events-none absolute inset-0 h-full w-full p-4"
     >
       {/* Hidden secondary eldritch geometry revealed at Insight 40+ / 99 */}
@@ -372,11 +376,7 @@ export function PlateArtwork({ variant, form = 'folded', insight = 0 }: PlateArt
         <line x1="334" y1="130" x2="352" y2="130" stroke={INK_BLOOD} strokeWidth="0.75" />
       </g>
 
-      {variant === 'saw-cleaver' || variant === 'hunter-axe' || variant === 'threaded-cane' ? (
-        <g transform="translate(0, -18)">{renderMotif(variant, form)}</g>
-      ) : (
-        renderMotif(variant, form)
-      )}
+      {renderMotif(variant, form)}
     </svg>
   );
 }

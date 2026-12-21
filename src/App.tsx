@@ -127,7 +127,7 @@ export function App() {
         <PullQuote insight={insight} />
         <LoreTimeline insight={insight} />
         <OdometerStats />
-        <ArsenalSwitcher insight={insight} />
+        <ArsenalSwitcher insight={insight} isDrawerOpen={activeHunterId !== null} />
       </main>
       <Footer />
       <DossierDrawer

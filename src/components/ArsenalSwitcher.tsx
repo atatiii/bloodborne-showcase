@@ -8,14 +8,21 @@ type WeaponForm = 'folded' | 'transformed';
 
 export interface ArsenalSwitcherProps {
   insight: InsightLevel;
+  isDrawerOpen?: boolean;
 }
 
-export function ArsenalSwitcher({ insight }: ArsenalSwitcherProps) {
+export function ArsenalSwitcher({ insight, isDrawerOpen = false }: ArsenalSwitcherProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const formReadoutRef = useRef<HTMLDivElement | null>(null);
   const hasMountedRef = useRef(false);
   const prevWeaponRef = useRef(0);
+  const isInViewRef = useRef(false);
+  const isDrawerOpenRef = useRef(isDrawerOpen);
+
+  useEffect(() => {
+    isDrawerOpenRef.current = isDrawerOpen;
+  }, [isDrawerOpen]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [form, setForm] = useState<WeaponForm>('folded');
@@ -95,6 +102,51 @@ export function ArsenalSwitcher({ insight }: ArsenalSwitcherProps) {
     setForm('folded');
   };
 
+  // Track section visibility and allow L key (L1 transform) while in/focused on Arsenal
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isInViewRef.current = Boolean(entries[0]?.isIntersecting);
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(section);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isDrawerOpenRef.current) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() !== 'l') return;
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const activeInside = Boolean(
+        document.activeElement && section.contains(document.activeElement)
+      );
+      if (!activeInside && !isInViewRef.current) return;
+
+      event.preventDefault();
+      setForm((prev) => (prev === 'folded' ? 'transformed' : 'folded'));
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   return (
     <section
       ref={sectionRef}
@@ -117,9 +169,12 @@ export function ArsenalSwitcher({ insight }: ArsenalSwitcherProps) {
               Starting Trick Weapons
             </h2>
           </div>
-          <span className="text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
-            Folded &amp; Transformed Forms
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+            <span>Folded &amp; Transformed Forms</span>
+            <span className="border border-[var(--border-hairline)] bg-[#0A0A0C] px-2 py-0.5 text-[11px] text-[#E8E4DC]/80">
+              L1 // Press L
+            </span>
+          </div>
         </div>
 
         {/* WAI-ARIA tablist */}
@@ -182,6 +237,7 @@ export function ArsenalSwitcher({ insight }: ArsenalSwitcherProps) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                aria-keyshortcuts="L"
                 onClick={() => setForm('folded')}
                 aria-pressed={form === 'folded'}
                 className={`border px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] transition-colors duration-[250ms] ${
@@ -194,6 +250,7 @@ export function ArsenalSwitcher({ insight }: ArsenalSwitcherProps) {
               </button>
               <button
                 type="button"
+                aria-keyshortcuts="L"
                 onClick={() => setForm('transformed')}
                 aria-pressed={form === 'transformed'}
                 className={`border px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] transition-colors duration-[250ms] ${
