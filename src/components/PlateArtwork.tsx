@@ -348,7 +348,7 @@ function renderMotif(variant: PlateVariant, form: 'folded' | 'transformed') {
 
 export function PlateArtwork({ variant, form = 'folded', insight = 0 }: PlateArtworkProps) {
   if (variant === 'saw-cleaver' || variant === 'hunter-axe' || variant === 'threaded-cane') {
-    return <WeaponSchematic weapon={variant} form={form} insight={insight} />;
+    return <WeaponSchematic weapon={variant} form={form} insight={insight} standalone={false} />;
   }
 
   const eldritchOpacity = insight === 99 ? 0.42 : insight === 40 ? 0.26 : 0;

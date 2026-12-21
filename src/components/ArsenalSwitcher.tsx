@@ -3,7 +3,7 @@ import { TRICK_WEAPONS } from '../data/weapons';
 import { playTransformSfx } from '../lib/audio';
 import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
-import { MediaPlate } from './MediaPlate';
+import { WeaponSchematic } from './WeaponSchematic';
 
 type WeaponForm = 'folded' | 'transformed';
 
@@ -238,17 +238,16 @@ export function ArsenalSwitcher({
           data-reveal
           className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start"
         >
-          {/* Left 7 cols: MediaPlate + form switch */}
+          {/* Left 7 cols: Victorian Workshop Engineering Blueprint + form switch */}
           <div className="flex flex-col gap-3 lg:col-span-7">
-            <MediaPlate
+            <WeaponSchematic
+              weapon={activeWeapon.plateVariant}
+              form={form}
+              insight={insight}
               plateId={activeWeapon.plateId}
               title={activeWeapon.name}
               subtitle={`${activeForm.label} — ${activeForm.attackType}`}
-              aspectRatio="16/9"
-              tone={activeWeapon.tone}
-              plateVariant={activeWeapon.plateVariant}
-              weaponForm={form}
-              insight={insight}
+              standalone={true}
             />
 
             <div className="grid grid-cols-2 gap-2">
