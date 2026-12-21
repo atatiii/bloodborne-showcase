@@ -9,7 +9,7 @@ An unofficial, non-commercial Bloodborne fan showcase and portfolio tribute buil
 - **Framework:** Vite 6 + React 19 + TypeScript (`strict: true`)
 - **Styling:** Tailwind CSS v4 + CSS custom properties (`Cinzel` + `IBM Plex Mono`)
 - **Motion:** GSAP (`ScrollTrigger`) + Lenis smooth scrolling (`prefers-reduced-motion` guarded)
-- **Audio:** Zero-dependency procedural Web Audio API synthesizer + ambient cathedral bed (opt-in, lazy `AudioContext`)
+- **Audio:** Opt-in looped archival soundtrack (`/audio/theme.mp3`) + Web Audio API SFX & Insight-reactive filtering (lazy `AudioContext`, silent procedural drone fallback)
 - **Media & Icons:** 10 optimized chiaroscuro oil plates (`.webp`), `lucide-react`, and animated procedural SVG weapon schematics
 - **Deployment:** Cloudflare Workers static assets (`wrangler.jsonc`)
 
@@ -20,7 +20,7 @@ An unofficial, non-commercial Bloodborne fan showcase and portfolio tribute buil
 - **Mechanical `L1` Trick-Weapon Blueprints:** Animated GSAP SVG schematics for `Saw Cleaver` (hinged blade pivot), `Hunter Axe` (telescoping shaft & collar), and `Threaded Cane` (7-segment articulated chain whip). Click the mode buttons or press **`L`** while viewing `#arsenal`.
 - **Hunter & Adversary Dossier Drawer:** Seamless auto-drifting horizontal registry (`8` figures) opening an accessible right-anchored slide-over with `Esc` close, backdrop click close, `ArrowLeft` / `ArrowRight` wrapping navigation, `Tab` focus trap, body/Lenis scroll lock, and focus restoration.
 - **Interactive Insight Level Toggle (`00` / `40` / `99`):** Header toggle persisted in `localStorage` with `aria-live="polite"` announcements, unlocking `// INSIGHT 40+` marginalia and `// INSIGHT 99` whispers.
-- **Opt-In Web Audio SFX & Ambient Yharnam Bed (`SFX // OFF` default):** Persisted in `localStorage` with lazy `AudioContext` initialization—combining metallic `L1` latch pings, Insight bell swells, drawer detent ticks, and an ultra-subtle cathedral wind / dark drone bed that shifts deeper at `INSIGHT // 99`.
+- **Opt-In Archival Soundtrack & Mechanical SFX (`AUDIO // OFF` default):** Persisted in `localStorage` with lazy `AudioContext` initialization—fades in a looped `128kbps` `-14 LUFS` soundtrack (`/audio/theme.mp3`, `~0.28` gain) beneath crisp metallic `L1` latch pings, Insight bell swells, and drawer detent ticks. At `INSIGHT // 99`, a darker low-pass / low-shelf filter shift opens alongside the deepened cathedral wind bed. Automatically fades out when hidden (`document.hidden`) and falls back silently to the procedural drone if the audio file cannot load.
 - **Chronology, Odometer Reels & Hero Canvas:** Scrubbed crimson timeline progress rail, zero-re-render vertical `0–9` GSAP odometer reels (`2015`, `22`, `26`, `99`), and an `IntersectionObserver`-paused ash particle `<canvas>`.
 - **Accessibility:** Full `prefers-reduced-motion: reduce` support, skip-to-content link, scroll-spy active nav (`aria-current="location"`), and AA-legible micro-labels.
 

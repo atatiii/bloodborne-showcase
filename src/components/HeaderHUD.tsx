@@ -176,8 +176,8 @@ export function HeaderHUD({
               aria-pressed={sfxEnabled}
               aria-label={
                 sfxEnabled
-                  ? 'Sound effects on. Click to mute.'
-                  : 'Sound effects off. Click to enable.'
+                  ? 'Archival soundtrack and sound effects on. Click to mute.'
+                  : 'Archival soundtrack and sound effects off. Click to enable.'
               }
               className={`inline-flex h-7 w-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border text-[11px] uppercase tracking-[0.1em] transition-colors duration-[250ms] sm:w-auto sm:px-2 sm:text-[12px] ${
                 sfxEnabled
@@ -190,7 +190,7 @@ export function HeaderHUD({
               ) : (
                 <VolumeX size={12} strokeWidth={1.5} aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">SFX // {sfxEnabled ? 'ON' : 'OFF'}</span>
+              <span className="hidden sm:inline">Audio // {sfxEnabled ? 'ON' : 'OFF'}</span>
             </button>
             <button
               type="button"

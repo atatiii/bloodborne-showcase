@@ -4,9 +4,9 @@ import {
   playDrawerSfx,
   playInsightSfx,
   readStoredSfx,
-  startAmbientBed,
-  stopAmbientBed,
-  updateAmbientBed,
+  startAudioSession,
+  stopAudioSession,
+  updateAudioInsight,
   writeStoredSfx,
 } from './lib/audio';
 import {
@@ -82,11 +82,22 @@ export function App() {
       }
     };
 
+    const onVisibilityChange = () => {
+      if (!sfxEnabledRef.current) return;
+      if (document.hidden) {
+        stopAudioSession();
+      } else {
+        startAudioSession(insightRef.current);
+      }
+    };
+
     document.addEventListener('click', onAnchorClick);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       document.removeEventListener('click', onAnchorClick);
-      stopAmbientBed();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      stopAudioSession();
       controller.destroy();
       lenisRef.current = null;
     };
@@ -105,9 +116,9 @@ export function App() {
       const next = !prev;
       if (next) {
         playDrawerSfx(true);
-        startAmbientBed(insightRef.current);
+        startAudioSession(insightRef.current);
       } else {
-        stopAmbientBed();
+        stopAudioSession();
       }
       return next;
     });
@@ -118,7 +129,7 @@ export function App() {
       const next = nextInsightLevel(prev);
       if (sfxEnabledRef.current) {
         playInsightSfx(next);
-        updateAmbientBed(next);
+        updateAudioInsight(next);
       }
       return next;
     });

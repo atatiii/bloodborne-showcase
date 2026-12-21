@@ -1,6 +1,8 @@
 import type { InsightLevel } from './insight';
 
 const STORAGE_KEY = 'yharnam_sfx_enabled';
+const TRACK_URL = '/audio/theme.mp3';
+const TARGET_TRACK_GAIN = 0.28;
 
 let audioCtx: AudioContext | null = null;
 let cachedNoiseBuffer: AudioBuffer | null = null;
@@ -15,8 +17,21 @@ interface AmbientBedNodes {
   windFilter: BiquadFilterNode;
 }
 
+interface SoundtrackNodes {
+  el: HTMLAudioElement;
+  source: MediaElementAudioSourceNode;
+  lowpass: BiquadFilterNode;
+  lowshelf: BiquadFilterNode;
+  gain: GainNode;
+}
+
 let ambientBed: AmbientBedNodes | null = null;
 let ambientStopTimer: number | null = null;
+
+let soundtrack: SoundtrackNodes | null = null;
+let soundtrackFailed = false;
+let soundtrackPauseTimer: number | null = null;
+let sessionActive = false;
 
 export function readStoredSfx(): boolean {
   if (typeof window === 'undefined') return false;
@@ -98,9 +113,91 @@ function getDronePitches(level: InsightLevel): { a: number; b: number; filterHz:
   return { a: 73.4, b: 110.0, filterHz: 265 }; // D2 + A2
 }
 
+function getTrackFilterParams(level: InsightLevel): {
+  lowpassHz: number;
+  lowshelfFreq: number;
+  lowshelfGainDb: number;
+  ambientGain: number;
+} {
+  if (level === 99) {
+    return {
+      lowpassHz: 3600,
+      lowshelfFreq: 135,
+      lowshelfGainDb: 5.5,
+      ambientGain: soundtrackFailed ? 0.036 : 0.028,
+    };
+  }
+  if (level === 40) {
+    return {
+      lowpassHz: 9500,
+      lowshelfFreq: 150,
+      lowshelfGainDb: 2.5,
+      ambientGain: soundtrackFailed ? 0.032 : 0.02,
+    };
+  }
+  return {
+    lowpassHz: 18000,
+    lowshelfFreq: 160,
+    lowshelfGainDb: 0,
+    ambientGain: soundtrackFailed ? 0.032 : 0.014,
+  };
+}
+
+function ensureSoundtrack(ctx: AudioContext, level: InsightLevel): SoundtrackNodes | null {
+  if (soundtrackFailed) return null;
+  if (soundtrack) return soundtrack;
+
+  try {
+    const el = new Audio(TRACK_URL);
+    el.loop = true;
+    el.preload = 'none';
+    el.crossOrigin = 'anonymous';
+
+    el.addEventListener('error', () => {
+      soundtrackFailed = true;
+      if (sessionActive && ambientBed && audioCtx) {
+        const now = audioCtx.currentTime;
+        ambientBed.masterGain.gain.cancelScheduledValues(now);
+        ambientBed.masterGain.gain.setValueAtTime(
+          Math.max(0.0001, ambientBed.masterGain.gain.value),
+          now
+        );
+        ambientBed.masterGain.gain.linearRampToValueAtTime(0.032, now + 0.8);
+      }
+    });
+
+    const params = getTrackFilterParams(level);
+    const source = ctx.createMediaElementSource(el);
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(params.lowpassHz, ctx.currentTime);
+    lowpass.Q.setValueAtTime(0.7, ctx.currentTime);
+
+    const lowshelf = ctx.createBiquadFilter();
+    lowshelf.type = 'lowshelf';
+    lowshelf.frequency.setValueAtTime(params.lowshelfFreq, ctx.currentTime);
+    lowshelf.gain.setValueAtTime(params.lowshelfGainDb, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+    source.connect(lowpass);
+    lowpass.connect(lowshelf);
+    lowshelf.connect(gain);
+    gain.connect(ctx.destination);
+
+    soundtrack = { el, source, lowpass, lowshelf, gain };
+    return soundtrack;
+  } catch {
+    soundtrackFailed = true;
+    return null;
+  }
+}
+
 /**
  * Starts the ultra-subtle opt-in ambient cathedral wind & dark drone bed.
- * Strictly triggered by explicit user action (SFX // ON); never auto-plays.
+ * Strictly triggered by explicit user action; never auto-plays.
  */
 export function startAmbientBed(level: InsightLevel): void {
   const ctx = getAudioContext();
@@ -111,6 +208,8 @@ export function startAmbientBed(level: InsightLevel): void {
     ambientStopTimer = null;
   }
 
+  const targetGain = getTrackFilterParams(level).ambientGain;
+
   if (ambientBed) {
     updateAmbientBed(level);
     const now = ctx.currentTime;
@@ -119,7 +218,7 @@ export function startAmbientBed(level: InsightLevel): void {
       Math.max(0.0001, ambientBed.masterGain.gain.value),
       now
     );
-    ambientBed.masterGain.gain.linearRampToValueAtTime(0.032, now + 1.2);
+    ambientBed.masterGain.gain.linearRampToValueAtTime(targetGain, now + 1.2);
     return;
   }
 
@@ -128,7 +227,7 @@ export function startAmbientBed(level: InsightLevel): void {
 
   const masterGain = ctx.createGain();
   masterGain.gain.setValueAtTime(0.0001, now);
-  masterGain.gain.linearRampToValueAtTime(0.032, now + 1.4);
+  masterGain.gain.linearRampToValueAtTime(targetGain, now + 1.4);
   masterGain.connect(ctx.destination);
 
   // Layer 1: Looping filtered cathedral wind
@@ -199,10 +298,12 @@ export function updateAmbientBed(level: InsightLevel): void {
   if (!audioCtx || !ambientBed) return;
   const now = audioCtx.currentTime;
   const pitches = getDronePitches(level);
+  const targetGain = getTrackFilterParams(level).ambientGain;
 
   ambientBed.droneA.frequency.cancelScheduledValues(now);
   ambientBed.droneB.frequency.cancelScheduledValues(now);
   ambientBed.windFilter.frequency.cancelScheduledValues(now);
+  ambientBed.masterGain.gain.cancelScheduledValues(now);
 
   ambientBed.droneA.frequency.setValueAtTime(
     Math.max(20, ambientBed.droneA.frequency.value),
@@ -216,10 +317,15 @@ export function updateAmbientBed(level: InsightLevel): void {
     Math.max(40, ambientBed.windFilter.frequency.value),
     now
   );
+  ambientBed.masterGain.gain.setValueAtTime(
+    Math.max(0.0001, ambientBed.masterGain.gain.value),
+    now
+  );
 
   ambientBed.droneA.frequency.exponentialRampToValueAtTime(pitches.a, now + 0.9);
   ambientBed.droneB.frequency.exponentialRampToValueAtTime(pitches.b, now + 0.9);
   ambientBed.windFilter.frequency.exponentialRampToValueAtTime(pitches.filterHz, now + 0.9);
+  ambientBed.masterGain.gain.linearRampToValueAtTime(targetGain, now + 0.9);
 }
 
 /**
@@ -233,7 +339,7 @@ export function stopAmbientBed(): void {
 
   nodes.masterGain.gain.cancelScheduledValues(now);
   nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), now);
-  nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+  nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
 
   if (ambientStopTimer !== null) {
     window.clearTimeout(ambientStopTimer);
@@ -252,7 +358,115 @@ export function stopAmbientBed(): void {
       ambientBed = null;
     }
     ambientStopTimer = null;
-  }, 620);
+  }, 660);
+}
+
+/**
+ * Starts the opt-in archival soundtrack + subtle cathedral wind bed.
+ * Never auto-plays on load; falls back silently to procedural drone if theme.mp3 fails.
+ */
+export function startAudioSession(level: InsightLevel): void {
+  sessionActive = true;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (soundtrackPauseTimer !== null) {
+    window.clearTimeout(soundtrackPauseTimer);
+    soundtrackPauseTimer = null;
+  }
+
+  startAmbientBed(level);
+
+  const track = ensureSoundtrack(ctx, level);
+  if (!track) return;
+
+  const now = ctx.currentTime;
+  const params = getTrackFilterParams(level);
+
+  track.lowpass.frequency.cancelScheduledValues(now);
+  track.lowshelf.frequency.cancelScheduledValues(now);
+  track.lowshelf.gain.cancelScheduledValues(now);
+  track.lowpass.frequency.setValueAtTime(params.lowpassHz, now);
+  track.lowshelf.frequency.setValueAtTime(params.lowshelfFreq, now);
+  track.lowshelf.gain.setValueAtTime(params.lowshelfGainDb, now);
+
+  track.gain.gain.cancelScheduledValues(now);
+  track.gain.gain.setValueAtTime(Math.max(0.0001, track.gain.gain.value), now);
+  track.gain.gain.linearRampToValueAtTime(TARGET_TRACK_GAIN, now + 1.2);
+
+  const playPromise = track.el.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    void playPromise.catch(() => {
+      // Silently fall back to procedural cathedral drone with zero console errors
+      soundtrackFailed = true;
+      if (sessionActive && ambientBed && audioCtx) {
+        const t = audioCtx.currentTime;
+        ambientBed.masterGain.gain.cancelScheduledValues(t);
+        ambientBed.masterGain.gain.setValueAtTime(
+          Math.max(0.0001, ambientBed.masterGain.gain.value),
+          t
+        );
+        ambientBed.masterGain.gain.linearRampToValueAtTime(0.032, t + 0.8);
+      }
+    });
+  }
+}
+
+/**
+ * Smoothly shifts soundtrack filter resonance and drone pitch on Insight changes.
+ */
+export function updateAudioInsight(level: InsightLevel): void {
+  updateAmbientBed(level);
+  if (!audioCtx || !soundtrack) return;
+
+  const now = audioCtx.currentTime;
+  const params = getTrackFilterParams(level);
+
+  soundtrack.lowpass.frequency.cancelScheduledValues(now);
+  soundtrack.lowshelf.frequency.cancelScheduledValues(now);
+  soundtrack.lowshelf.gain.cancelScheduledValues(now);
+
+  soundtrack.lowpass.frequency.setValueAtTime(
+    Math.max(120, soundtrack.lowpass.frequency.value),
+    now
+  );
+  soundtrack.lowshelf.frequency.setValueAtTime(
+    Math.max(40, soundtrack.lowshelf.frequency.value),
+    now
+  );
+  soundtrack.lowshelf.gain.setValueAtTime(soundtrack.lowshelf.gain.value, now);
+
+  soundtrack.lowpass.frequency.exponentialRampToValueAtTime(params.lowpassHz, now + 0.9);
+  soundtrack.lowshelf.frequency.exponentialRampToValueAtTime(params.lowshelfFreq, now + 0.9);
+  soundtrack.lowshelf.gain.linearRampToValueAtTime(params.lowshelfGainDb, now + 0.9);
+}
+
+/**
+ * Smoothly fades out soundtrack (0.6s) and cathedral bed, then pauses.
+ */
+export function stopAudioSession(): void {
+  sessionActive = false;
+  stopAmbientBed();
+
+  if (!audioCtx || !soundtrack) return;
+  const track = soundtrack;
+  const now = audioCtx.currentTime;
+
+  track.gain.gain.cancelScheduledValues(now);
+  track.gain.gain.setValueAtTime(Math.max(0.0001, track.gain.gain.value), now);
+  track.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+
+  if (soundtrackPauseTimer !== null) {
+    window.clearTimeout(soundtrackPauseTimer);
+  }
+  soundtrackPauseTimer = window.setTimeout(() => {
+    try {
+      track.el.pause();
+    } catch {
+      // ignore pause errors
+    }
+    soundtrackPauseTimer = null;
+  }, 640);
 }
 
 /**
