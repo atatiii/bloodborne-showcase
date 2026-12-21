@@ -1,2 +1,5 @@
-
 design-ref/
+node_modules/
+dist/
+.vite/
+*.local

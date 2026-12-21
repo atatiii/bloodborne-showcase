@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { TRICK_WEAPONS } from '../data/weapons';
+import { MediaPlate } from './MediaPlate';
+
+type WeaponForm = 'folded' | 'transformed';
+
+export function ArsenalSwitcher() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [form, setForm] = useState<WeaponForm>('folded');
+
+  const activeWeapon = TRICK_WEAPONS[activeIndex];
+  const activeForm = form === 'folded' ? activeWeapon.foldedForm : activeWeapon.transformedForm;
+
+  const handleSelectWeapon = (index: number) => {
+    setActiveIndex(index);
+    setForm('folded');
+  };
+
+  return (
+    <section
+      id="arsenal"
+      className="relative bg-[#000000] py-16 lg:py-24"
+    >
+      <div className="shell-container">
+        <div className="mb-8 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 md:flex-row md:items-end">
+          <div>
+            <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#8A8A8E]">
+              05 // Workshop Issue
+            </p>
+            <h2
+              className="font-[var(--font-display)] uppercase tracking-[0.06em] text-[#E8E4DC]"
+              style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.05 }}
+            >
+              Starting Trick Weapons
+            </h2>
+          </div>
+          <span className="text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+            Folded &amp; Transformed Forms
+          </span>
+        </div>
+
+        {/* WAI-ARIA tablist */}
+        <div
+          role="tablist"
+          aria-label="Starting trick weapons"
+          className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+        >
+          {TRICK_WEAPONS.map((weapon, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <button
+                key={weapon.id}
+                id={`tab-${weapon.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`panel-${weapon.id}`}
+                onClick={() => handleSelectWeapon(idx)}
+                className={`flex items-center justify-between border px-4 py-3 text-left transition-colors duration-[250ms] ${
+                  isSelected
+                    ? 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC]'
+                    : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:border-white/25 hover:text-[#E8E4DC]'
+                }`}
+              >
+                <span className="font-[var(--font-display)] text-[0.95rem] uppercase tracking-[0.08em]">
+                  {weapon.name}
+                </span>
+                <span className="text-[12px] uppercase tracking-[0.14em]">
+                  {weapon.code}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active weapon panel */}
+        <div
+          id={`panel-${activeWeapon.id}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${activeWeapon.id}`}
+          className="grid grid-cols-1 gap-3 lg:grid-cols-12"
+        >
+          {/* Left 7 cols: MediaPlate + form switch */}
+          <div className="flex flex-col gap-3 lg:col-span-7">
+            <MediaPlate
+              plateId={activeWeapon.plateId}
+              title={activeWeapon.name}
+              subtitle={`${activeForm.label} — ${activeForm.attackType}`}
+              aspectRatio="16/9"
+              tone={activeWeapon.tone}
+            />
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setForm('folded')}
+                aria-pressed={form === 'folded'}
+                className={`border px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] transition-colors duration-[250ms] ${
+                  form === 'folded'
+                    ? 'border-[#790005] bg-[#4A0404]/30 text-[#E8E4DC]'
+                    : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:text-[#E8E4DC]'
+                }`}
+              >
+                Folded — {activeWeapon.foldedForm.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm('transformed')}
+                aria-pressed={form === 'transformed'}
+                className={`border px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] transition-colors duration-[250ms] ${
+                  form === 'transformed'
+                    ? 'border-[#790005] bg-[#4A0404]/30 text-[#E8E4DC]'
+                    : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:text-[#E8E4DC]'
+                }`}
+              >
+                Transformed — {activeWeapon.transformedForm.label}
+              </button>
+            </div>
+          </div>
+
+          {/* Right 5 cols: Spec ledger */}
+          <div className="flex flex-col justify-between border border-[var(--border-hairline)] bg-[#0A0A0C] p-5 lg:col-span-5">
+            <div>
+              <p className="text-[12px] uppercase tracking-[0.14em] text-[#790005]">
+                {activeWeapon.category}
+              </p>
+              <h3 className="mt-1.5 font-[var(--font-display)] text-[1.75rem] uppercase tracking-[0.06em] text-[#E8E4DC]">
+                {activeWeapon.name}
+              </h3>
+              <p className="mt-1 text-[12px] italic text-[#E8E4DC]/75">
+                {activeWeapon.tagline}
+              </p>
+              <p className="mt-4 text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]">
+                {activeWeapon.lore}
+              </p>
+
+              {/* Active form readout */}
+              <div className="mt-5 border border-[var(--border-hairline)] bg-[#111114] p-3">
+                <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.12em]">
+                  <span className="text-[#E8E4DC]">{activeForm.label}</span>
+                  <span className="text-[#8A8A8E]">{activeForm.reach}</span>
+                </div>
+                <p className="mt-2 text-[13px] leading-[1.6] text-[#8A8A8E]">
+                  {activeForm.notes}
+                </p>
+              </div>
+            </div>
+
+            {/* Scaling & base stats */}
+            <div className="mt-6 grid grid-cols-5 border-l border-t border-[var(--border-hairline)] text-center text-[12px] uppercase tracking-[0.1em]">
+              {[
+                { k: 'STR', v: activeWeapon.scaling.strength },
+                { k: 'SKL', v: activeWeapon.scaling.skill },
+                { k: 'ARC', v: activeWeapon.scaling.arcane },
+                { k: 'ATK', v: String(activeWeapon.basePhysical) },
+                { k: 'RLY', v: activeWeapon.rallyPotential },
+              ].map((cell) => (
+                <div
+                  key={cell.k}
+                  className="border-b border-r border-[var(--border-hairline)] bg-black/50 px-1 py-2.5"
+                >
+                  <span className="block text-[11px] text-[#8A8A8E]">{cell.k}</span>
+                  <span className="mt-1 block text-[#E8E4DC]">{cell.v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

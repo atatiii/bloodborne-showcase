@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme {
+  --breakpoint-md: 572px;
+  --breakpoint-lg: 1025px;
+  --breakpoint-2xl: 1601px;
+
+  --font-display: "Cinzel", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-void: #000000;
+  --color-obsidian: #0A0A0C;
+  --color-slate-surface: #111114;
+  --color-blood: #790005;
+  --color-blood-deep: #4A0404;
+  --color-bone: #E8E4DC;
+  --color-silver: #8A8A8E;
+  --color-hairline: rgba(255, 255, 255, 0.10);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-radius: 0px;
+  }
+
+  html {
+    background-color: var(--bg-void);
+    color: var(--ink-bone);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 48px;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-void);
+    color: var(--ink-bone);
+    font-family: var(--font-mono);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 1px solid var(--ink-bone);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--blood-primary);
+    color: var(--ink-bone);
+  }
+}
+
+.shell-container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--layout-margin);
+  padding-right: var(--layout-margin);
+  max-width: 375px;
+}
+
+@media (min-width: 572px) {
+  .shell-container {
+    max-width: 768px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .shell-container {
+    max-width: 1280px;
+  }
+}
+
+@media (min-width: 1601px) {
+  .shell-container {
+    max-width: 1920px;
+  }
+}
+
+.hairline-top-inset {
+  box-shadow: var(--shadow-inset-top);
+}
+
+.archive-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.archive-scrollbar::-webkit-scrollbar {
+  height: 3px;
+}
+
+.archive-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.archive-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.archive-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--blood-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
