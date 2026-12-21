@@ -98,7 +98,7 @@ export function LoreIntro({ insight }: LoreIntroProps) {
 
         {/* Two-plate visual diptych */}
         <div className="mt-12 grid grid-cols-1 gap-3 md:grid-cols-2 lg:mt-16">
-          <div data-reveal>
+          <div data-reveal className="group">
             <MediaPlate
               plateId="PLT-01"
               title="Cathedral Ward"
@@ -106,10 +106,13 @@ export function LoreIntro({ insight }: LoreIntroProps) {
               aspectRatio="16/9"
               tone="void"
               plateVariant="cathedral-spires"
+              imageSrc="/media/cathedral-ward.webp"
+              alt="Chiaroscuro oil painting of Cathedral Ward spires beneath a darkened eclipse"
+              objectPosition="50% 45%"
               insight={insight}
             />
           </div>
-          <div data-reveal>
+          <div data-reveal className="group">
             <MediaPlate
               plateId="PLT-02"
               title="Hunter's Dream"
@@ -117,6 +120,9 @@ export function LoreIntro({ insight }: LoreIntroProps) {
               aspectRatio="16/9"
               tone="blood"
               plateVariant="hunters-dream"
+              imageSrc="/media/hunters-dream.webp"
+              alt="Chiaroscuro oil painting of the Hunter's Dream workshop terrace beneath a pale moon"
+              objectPosition="50% 45%"
               insight={insight}
             />
           </div>

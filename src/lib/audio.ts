@@ -4,6 +4,19 @@ const STORAGE_KEY = 'yharnam_sfx_enabled';
 
 let audioCtx: AudioContext | null = null;
 let cachedNoiseBuffer: AudioBuffer | null = null;
+let cachedWindBuffer: AudioBuffer | null = null;
+
+interface AmbientBedNodes {
+  masterGain: GainNode;
+  windSource: AudioBufferSourceNode;
+  lfo: OscillatorNode;
+  droneA: OscillatorNode;
+  droneB: OscillatorNode;
+  windFilter: BiquadFilterNode;
+}
+
+let ambientBed: AmbientBedNodes | null = null;
+let ambientStopTimer: number | null = null;
 
 export function readStoredSfx(): boolean {
   if (typeof window === 'undefined') return false;
@@ -55,6 +68,191 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   }
   cachedNoiseBuffer = buffer;
   return buffer;
+}
+
+function getWindBuffer(ctx: AudioContext): AudioBuffer {
+  if (cachedWindBuffer && cachedWindBuffer.sampleRate === ctx.sampleRate) {
+    return cachedWindBuffer;
+  }
+  const length = Math.floor(ctx.sampleRate * 3.0);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < length; i++) {
+    const white = Math.random() * 2 - 1;
+    // Soft brown/pink-tinted noise for distant stone cathedral wind
+    last = (last + 0.03 * white) / 1.03;
+    data[i] = last * 3.2;
+  }
+  cachedWindBuffer = buffer;
+  return buffer;
+}
+
+function getDronePitches(level: InsightLevel): { a: number; b: number; filterHz: number } {
+  if (level === 99) {
+    return { a: 65.4, b: 92.5, filterHz: 195 }; // Deep C2 + eerie tritone F#2
+  }
+  if (level === 40) {
+    return { a: 69.3, b: 103.8, filterHz: 230 }; // C#2 + G#2
+  }
+  return { a: 73.4, b: 110.0, filterHz: 265 }; // D2 + A2
+}
+
+/**
+ * Starts the ultra-subtle opt-in ambient cathedral wind & dark drone bed.
+ * Strictly triggered by explicit user action (SFX // ON); never auto-plays.
+ */
+export function startAmbientBed(level: InsightLevel): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ambientStopTimer !== null) {
+    window.clearTimeout(ambientStopTimer);
+    ambientStopTimer = null;
+  }
+
+  if (ambientBed) {
+    updateAmbientBed(level);
+    const now = ctx.currentTime;
+    ambientBed.masterGain.gain.cancelScheduledValues(now);
+    ambientBed.masterGain.gain.setValueAtTime(
+      Math.max(0.0001, ambientBed.masterGain.gain.value),
+      now
+    );
+    ambientBed.masterGain.gain.linearRampToValueAtTime(0.032, now + 1.2);
+    return;
+  }
+
+  const now = ctx.currentTime;
+  const pitches = getDronePitches(level);
+
+  const masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(0.0001, now);
+  masterGain.gain.linearRampToValueAtTime(0.032, now + 1.4);
+  masterGain.connect(ctx.destination);
+
+  // Layer 1: Looping filtered cathedral wind
+  const windSource = ctx.createBufferSource();
+  windSource.buffer = getWindBuffer(ctx);
+  windSource.loop = true;
+
+  const windFilter = ctx.createBiquadFilter();
+  windFilter.type = 'bandpass';
+  windFilter.frequency.setValueAtTime(pitches.filterHz, now);
+  windFilter.Q.setValueAtTime(1.4, now);
+
+  const windGain = ctx.createGain();
+  windGain.gain.setValueAtTime(0.55, now);
+
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(0.09, now);
+  lfoGain.gain.setValueAtTime(60, now);
+  lfo.connect(lfoGain);
+  lfoGain.connect(windFilter.frequency);
+
+  windSource.connect(windFilter);
+  windFilter.connect(windGain);
+  windGain.connect(masterGain);
+
+  // Layer 2: Twin low detuned drone oscillators
+  const droneA = ctx.createOscillator();
+  const droneB = ctx.createOscillator();
+  const droneFilter = ctx.createBiquadFilter();
+  const droneGain = ctx.createGain();
+
+  droneA.type = 'sine';
+  droneB.type = 'triangle';
+  droneA.frequency.setValueAtTime(pitches.a, now);
+  droneB.frequency.setValueAtTime(pitches.b, now);
+
+  droneFilter.type = 'lowpass';
+  droneFilter.frequency.setValueAtTime(220, now);
+
+  droneGain.gain.setValueAtTime(0.45, now);
+
+  droneA.connect(droneFilter);
+  droneB.connect(droneFilter);
+  droneFilter.connect(droneGain);
+  droneGain.connect(masterGain);
+
+  windSource.start(now);
+  lfo.start(now);
+  droneA.start(now);
+  droneB.start(now);
+
+  ambientBed = {
+    masterGain,
+    windSource,
+    lfo,
+    droneA,
+    droneB,
+    windFilter,
+  };
+}
+
+/**
+ * Smoothly shifts the active ambient drone darker/deeper as Insight rises.
+ */
+export function updateAmbientBed(level: InsightLevel): void {
+  if (!audioCtx || !ambientBed) return;
+  const now = audioCtx.currentTime;
+  const pitches = getDronePitches(level);
+
+  ambientBed.droneA.frequency.cancelScheduledValues(now);
+  ambientBed.droneB.frequency.cancelScheduledValues(now);
+  ambientBed.windFilter.frequency.cancelScheduledValues(now);
+
+  ambientBed.droneA.frequency.setValueAtTime(
+    Math.max(20, ambientBed.droneA.frequency.value),
+    now
+  );
+  ambientBed.droneB.frequency.setValueAtTime(
+    Math.max(20, ambientBed.droneB.frequency.value),
+    now
+  );
+  ambientBed.windFilter.frequency.setValueAtTime(
+    Math.max(40, ambientBed.windFilter.frequency.value),
+    now
+  );
+
+  ambientBed.droneA.frequency.exponentialRampToValueAtTime(pitches.a, now + 0.9);
+  ambientBed.droneB.frequency.exponentialRampToValueAtTime(pitches.b, now + 0.9);
+  ambientBed.windFilter.frequency.exponentialRampToValueAtTime(pitches.filterHz, now + 0.9);
+}
+
+/**
+ * Smoothly fades out and tears down the ambient cathedral bed.
+ */
+export function stopAmbientBed(): void {
+  if (!audioCtx || !ambientBed) return;
+  const nodes = ambientBed;
+  const ctx = audioCtx;
+  const now = ctx.currentTime;
+
+  nodes.masterGain.gain.cancelScheduledValues(now);
+  nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), now);
+  nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+  if (ambientStopTimer !== null) {
+    window.clearTimeout(ambientStopTimer);
+  }
+  ambientStopTimer = window.setTimeout(() => {
+    try {
+      nodes.windSource.stop();
+      nodes.lfo.stop();
+      nodes.droneA.stop();
+      nodes.droneB.stop();
+      nodes.masterGain.disconnect();
+    } catch {
+      // already stopped
+    }
+    if (ambientBed === nodes) {
+      ambientBed = null;
+    }
+    ambientStopTimer = null;
+  }, 620);
 }
 
 /**

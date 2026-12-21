@@ -135,6 +135,56 @@
   animation: insight-pulse 2.6s ease-in-out infinite;
 }
 
+/* Monochrome-to-Chiaroscuro oil plate treatment & Insight reactivity */
+.oil-plate-img {
+  filter: grayscale(88%) contrast(1.08) brightness(0.78);
+  transition:
+    filter 450ms var(--ease-circ-io),
+    transform 520ms var(--ease-quint-out);
+  will-change: filter, transform;
+}
+
+.oil-plate-img[data-insight-level="40"] {
+  filter: grayscale(58%) contrast(1.14) brightness(0.84) saturate(1.06);
+}
+
+.oil-plate-img[data-insight-level="99"] {
+  filter: grayscale(36%) contrast(1.18) brightness(0.86) saturate(1.12);
+}
+
+.group:hover .oil-plate-img,
+.group:focus-visible .oil-plate-img,
+.group:focus-within .oil-plate-img,
+.oil-plate-img[data-reveal-color="true"] {
+  filter: grayscale(0%) contrast(1.12) brightness(0.98) saturate(1.08);
+}
+
+.group:hover .oil-plate-img[data-insight-level="40"],
+.group:focus-visible .oil-plate-img[data-insight-level="40"],
+.oil-plate-img[data-reveal-color="true"][data-insight-level="40"] {
+  filter: grayscale(0%) contrast(1.16) brightness(1) saturate(1.14);
+}
+
+.group:hover .oil-plate-img[data-insight-level="99"],
+.group:focus-visible .oil-plate-img[data-insight-level="99"],
+.oil-plate-img[data-reveal-color="true"][data-insight-level="99"] {
+  filter: grayscale(0%) contrast(1.2) brightness(1.02) saturate(1.18);
+}
+
+@keyframes insight-vignette-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.insight-vignette-pulse {
+  animation: insight-vignette-pulse 4.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

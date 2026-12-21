@@ -4,6 +4,9 @@ import {
   playDrawerSfx,
   playInsightSfx,
   readStoredSfx,
+  startAmbientBed,
+  stopAmbientBed,
+  updateAmbientBed,
   writeStoredSfx,
 } from './lib/audio';
 import {
@@ -32,8 +35,10 @@ export function App() {
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => readStoredSfx());
   const sfxEnabledRef = useRef<boolean>(sfxEnabled);
+  const insightRef = useRef<InsightLevel>(insight);
 
   useEffect(() => {
+    insightRef.current = insight;
     writeStoredInsight(insight);
   }, [insight]);
 
@@ -81,6 +86,7 @@ export function App() {
 
     return () => {
       document.removeEventListener('click', onAnchorClick);
+      stopAmbientBed();
       controller.destroy();
       lenisRef.current = null;
     };
@@ -99,6 +105,9 @@ export function App() {
       const next = !prev;
       if (next) {
         playDrawerSfx(true);
+        startAmbientBed(insightRef.current);
+      } else {
+        stopAmbientBed();
       }
       return next;
     });
@@ -109,6 +118,7 @@ export function App() {
       const next = nextInsightLevel(prev);
       if (sfxEnabledRef.current) {
         playInsightSfx(next);
+        updateAmbientBed(next);
       }
       return next;
     });

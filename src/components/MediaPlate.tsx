@@ -1,5 +1,5 @@
 import type { PlateTone } from '../data/hunters';
-import type { InsightLevel } from '../lib/insight';
+import { formatInsightCode, type InsightLevel } from '../lib/insight';
 import { PlateArtwork, type PlateVariant } from './PlateArtwork';
 
 export type MediaPlateAspect = '16/9' | '4/3' | '3/4' | '1/1' | '21/9';
@@ -15,6 +15,9 @@ export interface MediaPlateProps {
   plateVariant?: PlateVariant;
   weaponForm?: 'folded' | 'transformed';
   insight?: InsightLevel;
+  revealColor?: boolean;
+  objectPosition?: string;
+  loading?: 'lazy' | 'eager';
   className?: string;
 }
 
@@ -49,11 +52,20 @@ export function MediaPlate({
   plateVariant,
   weaponForm = 'folded',
   insight = 0,
+  revealColor = false,
+  objectPosition = '50% 25%',
+  loading = 'lazy',
   className = '',
 }: MediaPlateProps) {
+  const insightCode = formatInsightCode(insight);
+
   return (
     <div
-      className={`relative overflow-hidden border border-[var(--border-hairline)] bg-[#0A0A0C] select-none ${className}`}
+      className={`relative overflow-hidden border bg-[#0A0A0C] select-none transition-colors duration-[300ms] ${
+        insight === 99 && imageSrc
+          ? 'border-[#790005]/55'
+          : 'border-[var(--border-hairline)]'
+      } ${className}`}
       style={{ aspectRatio: ASPECT_STYLE_MAP[aspectRatio] }}
       data-plate-id={plateId}
     >
@@ -75,17 +87,10 @@ export function MediaPlate({
         aria-hidden="true"
       />
 
-      {/* Optional swap-in image with zero CLS; hides procedural SVG when supplied */}
-      {imageSrc ? (
-        <img
-          src={imageSrc}
-          alt={alt ?? title}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-quint-out)] group-hover:scale-[1.03]"
-          loading="lazy"
-        />
-      ) : plateVariant ? (
+      {/* SVG PlateArtwork stays underneath as instant zero-CLS fallback (and primary visual for weapon schematics) */}
+      {plateVariant ? (
         <PlateArtwork variant={plateVariant} form={weaponForm} insight={insight} />
-      ) : (
+      ) : !imageSrc ? (
         <div
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
           aria-hidden="true"
@@ -96,11 +101,70 @@ export function MediaPlate({
             <span className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 border border-[#E8E4DC]" />
           </div>
         </div>
+      ) : null}
+
+      {/* Chiaroscuro oil plate image with monochrome-to-color hover reveal */}
+      {imageSrc && (
+        <img
+          src={imageSrc}
+          alt={alt ?? title}
+          loading={loading}
+          decoding="async"
+          data-insight-level={insightCode}
+          data-reveal-color={revealColor ? 'true' : 'false'}
+          style={{ objectPosition }}
+          className="oil-plate-img absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03]"
+        />
+      )}
+
+      {/* Insight 40+ / 99 eldritch geometric overlay layered over oil canvas */}
+      {imageSrc && insight >= 40 && (
+        <svg
+          viewBox="0 0 400 260"
+          preserveAspectRatio="xMidYMid slice"
+          fill="none"
+          aria-hidden="true"
+          data-oil-eldritch-overlay
+          className="pointer-events-none absolute inset-0 h-full w-full mix-blend-screen transition-opacity duration-[300ms]"
+          style={{ opacity: insight === 99 ? 0.36 : 0.22 }}
+        >
+          <circle
+            cx="200"
+            cy="130"
+            r="96"
+            stroke="#C25B5F"
+            strokeWidth="0.75"
+            strokeDasharray="3 6"
+          />
+          <ellipse
+            cx="200"
+            cy="130"
+            rx="132"
+            ry="36"
+            stroke="rgba(232, 228, 220, 0.45)"
+            strokeWidth="0.6"
+          />
+          <line x1="200" y1="16" x2="200" y2="32" stroke="#C25B5F" strokeWidth="0.8" />
+          <line x1="200" y1="228" x2="200" y2="244" stroke="#C25B5F" strokeWidth="0.8" />
+        </svg>
+      )}
+
+      {/* Insight 99 crimson edge vignette pulse + Paleblood chromatic inner border */}
+      {imageSrc && insight === 99 && (
+        <div
+          aria-hidden="true"
+          className="insight-vignette-pulse pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 46%, rgba(121, 0, 5, 0.34) 100%)',
+            boxShadow: 'inset 0 0 0 1px rgba(194, 91, 95, 0.32)',
+          }}
+        />
       )}
 
       {/* Subtle film grain overlay */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-45 mix-blend-screen"
+        className="pointer-events-none absolute inset-0 opacity-35 mix-blend-screen"
         style={{
           backgroundImage: GRAIN_SVG_DATA_URI,
           backgroundSize: '180px 180px',
@@ -115,6 +179,12 @@ export function MediaPlate({
           backgroundImage:
             'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.72) 65%, rgba(0,0,0,0.96) 100%)',
         }}
+        aria-hidden="true"
+      />
+
+      {/* Inner 1px archival hairline frame */}
+      <div
+        className="pointer-events-none absolute inset-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
         aria-hidden="true"
       />
 
@@ -137,16 +207,18 @@ export function MediaPlate({
       />
 
       {/* Top HUD stamps */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
-        <span className="flex items-center gap-2">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 text-[11px] uppercase tracking-[0.14em] text-[#E8E4DC]/80">
+        <span className="flex items-center gap-2 bg-black/55 px-1.5 py-0.5 backdrop-blur-[2px]">
           <span
             className={`inline-block h-1.5 w-1.5 ${
-              tone === 'blood' ? 'bg-[#790005]' : 'bg-[#E8E4DC]/50'
+              tone === 'blood' || insight === 99 ? 'bg-[#790005]' : 'bg-[#E8E4DC]/60'
             }`}
           />
           {plateId}
         </span>
-        <span>{aspectRatio}</span>
+        <span className="bg-black/55 px-1.5 py-0.5 text-[#8A8A8E] backdrop-blur-[2px]">
+          {aspectRatio}
+        </span>
       </div>
 
       {/* Bottom plate caption */}

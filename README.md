@@ -9,19 +9,19 @@ An unofficial, non-commercial Bloodborne fan showcase and portfolio tribute buil
 - **Framework:** Vite 6 + React 19 + TypeScript (`strict: true`)
 - **Styling:** Tailwind CSS v4 + CSS custom properties (`Cinzel` + `IBM Plex Mono`)
 - **Motion:** GSAP (`ScrollTrigger`) + Lenis smooth scrolling (`prefers-reduced-motion` guarded)
-- **Audio:** Zero-dependency procedural Web Audio API synthesizer (opt-in, lazy `AudioContext`)
-- **Icons & Art:** `lucide-react` + bespoke procedural SVG archival schematics
+- **Audio:** Zero-dependency procedural Web Audio API synthesizer + ambient cathedral bed (opt-in, lazy `AudioContext`)
+- **Media & Icons:** 10 optimized chiaroscuro oil plates (`.webp`), `lucide-react`, and animated procedural SVG weapon schematics
 - **Deployment:** Cloudflare Workers static assets (`wrangler.jsonc`)
 
 ## Key Features
 
-- **Atmospheric Hero & Ash Canvas:** Lightweight particle `<canvas>` with `IntersectionObserver` offscreen pause, cached radial haze gradient, and delta-time velocity normalization.
-- **Hunter & Adversary Dossier Drawer:** Seamless auto-drifting horizontal registry (`8` figures) opening an accessible right-anchored slide-over with `Esc` close, backdrop click close, `ArrowLeft` / `ArrowRight` wrapping navigation, `Tab` focus trap, body/Lenis scroll lock, and focus restoration.
+- **Chiaroscuro Oil Gallery & Insight-Reactive Reveal:** 10 web-optimized `.webp` oil paintings (`Cathedral Ward`, `Hunter's Dream`, and all `8` Hunter/Adversary portraits) rest in restrained archival monochrome and bloom into full chiaroscuro color on hover/focus and inside the Dossier Drawer. Raising Insight (`40` / `99`) layers eldritch geometric overlays, deepens rim-contrast, and adds a subtle Paleblood edge vignette pulse.
+- **Archival Darkroom Plate Inspector:** Click any Hunter's oil portrait inside the Dossier Drawer to inspect the uncropped `3:4` painting full-bleed with catalog stamps and layered `Esc` close (closing the inspector first without dismissing the drawer underneath).
 - **Mechanical `L1` Trick-Weapon Blueprints:** Animated GSAP SVG schematics for `Saw Cleaver` (hinged blade pivot), `Hunter Axe` (telescoping shaft & collar), and `Threaded Cane` (7-segment articulated chain whip). Click the mode buttons or press **`L`** while viewing `#arsenal`.
-- **Interactive Insight Level Toggle (`00` / `40` / `99`):** Header toggle persisted in `localStorage` with `aria-live="polite"` announcements. Raising Insight deepens the Blood Moon atmosphere, unveils hidden secondary geometry on every SVG plate, and unlocks `// INSIGHT 40+` marginalia and `// INSIGHT 99` whispers.
-- **Opt-In Procedural Web Audio SFX (`SFX // OFF` default):** Header toggle persisted in `localStorage` with lazy `AudioContext` initialization on user gesture—synthesizing metallic `L1` latch pings, resonant Insight bell swells, and soft drawer detent ticks without external audio files.
-- **Chronology & Odometer Reels:** Scrubbed crimson timeline progress rail alongside zero-re-render vertical `0–9` GSAP odometer reels (`2015`, `22`, `26`, `99`).
-- **Art-Ready `MediaPlate` Contract:** Locked aspect-ratio plates with procedural SVG schematics and an optional `imageSrc?: string` prop for zero-CLS raster art swaps later.
+- **Hunter & Adversary Dossier Drawer:** Seamless auto-drifting horizontal registry (`8` figures) opening an accessible right-anchored slide-over with `Esc` close, backdrop click close, `ArrowLeft` / `ArrowRight` wrapping navigation, `Tab` focus trap, body/Lenis scroll lock, and focus restoration.
+- **Interactive Insight Level Toggle (`00` / `40` / `99`):** Header toggle persisted in `localStorage` with `aria-live="polite"` announcements, unlocking `// INSIGHT 40+` marginalia and `// INSIGHT 99` whispers.
+- **Opt-In Web Audio SFX & Ambient Yharnam Bed (`SFX // OFF` default):** Persisted in `localStorage` with lazy `AudioContext` initialization—combining metallic `L1` latch pings, Insight bell swells, drawer detent ticks, and an ultra-subtle cathedral wind / dark drone bed that shifts deeper at `INSIGHT // 99`.
+- **Chronology, Odometer Reels & Hero Canvas:** Scrubbed crimson timeline progress rail, zero-re-render vertical `0–9` GSAP odometer reels (`2015`, `22`, `26`, `99`), and an `IntersectionObserver`-paused ash particle `<canvas>`.
 - **Accessibility:** Full `prefers-reduced-motion: reduce` support, skip-to-content link, scroll-spy active nav (`aria-current="location"`), and AA-legible micro-labels.
 
 ## Local Development

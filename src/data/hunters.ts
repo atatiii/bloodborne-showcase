@@ -25,6 +25,7 @@ export interface HunterDossier {
   eldritchWhisper: string;
   plateId: string;
   plateVariant: PlateVariant;
+  imageSrc: string;
   tone: PlateTone;
 }
 
@@ -53,6 +54,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'The chair remembers every hunter who begged to forget the morning.',
     plateId: 'PLT-H01',
     plateVariant: 'gehrman',
+    imageSrc: '/media/gehrman.webp',
     tone: 'ash',
   },
   {
@@ -79,6 +81,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'Behind the cracked dial, the tide still calls out for the orphan washed ashore.',
     plateId: 'PLT-H02',
     plateVariant: 'lady-maria',
+    imageSrc: '/media/lady-maria.webp',
     tone: 'blood',
   },
   {
@@ -105,6 +108,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'Even after the brass stops turning, the yard echoes with a lullaby no one sings.',
     plateId: 'PLT-H03',
     plateVariant: 'father-gascoigne',
+    imageSrc: '/media/father-gascoigne.webp',
     tone: 'void',
   },
   {
@@ -131,6 +135,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'The blade never spoke words—only the silver silence of a sky older than Yharnam.',
     plateId: 'PLT-H04',
     plateVariant: 'ludwig',
+    imageSrc: '/media/ludwig.webp',
     tone: 'ash',
   },
   {
@@ -157,6 +162,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'To those who listen past the feathers, the crow keeps count of every bell tolled.',
     plateId: 'PLT-H05',
     plateVariant: 'eileen',
+    imageSrc: '/media/eileen.webp',
     tone: 'void',
   },
   {
@@ -183,6 +189,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'Her hands bleed pale mercury; when you close your eyes, she watches the red horizon.',
     plateId: 'PLT-H06',
     plateVariant: 'plain-doll',
+    imageSrc: '/media/plain-doll.webp',
     tone: 'ash',
   },
   {
@@ -209,6 +216,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'The pendant carries no healing grace—only a vow whispered beneath unblinking spires.',
     plateId: 'PLT-H07',
     plateVariant: 'vicar-amelia',
+    imageSrc: '/media/vicar-amelia.webp',
     tone: 'blood',
   },
   {
@@ -235,6 +243,7 @@ export const HUNTERS: readonly HunterDossier[] = [
       'You did not enter the dream to end the hunt. You were summoned to keep its cradle warm.',
     plateId: 'PLT-H08',
     plateVariant: 'moon-presence',
+    imageSrc: '/media/moon-presence.webp',
     tone: 'blood',
   },
 ] as const;

@@ -152,6 +152,10 @@ export function HunterMarquee({
           aspectRatio="3/4"
           tone={hunter.tone}
           plateVariant={hunter.plateVariant}
+          imageSrc={hunter.imageSrc}
+          alt={`Archival chiaroscuro oil portrait of ${hunter.name}, ${hunter.epithet}`}
+          objectPosition="50% 20%"
+          loading="eager"
           insight={insight}
         />
       </div>
