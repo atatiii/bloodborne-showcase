@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowDownRight } from 'lucide-react';
 import type { InsightLevel } from '../lib/insight';
-import { prefersReducedMotion } from '../lib/motion';
+import { gsap, prefersReducedMotion } from '../lib/motion';
 
 interface AshParticle {
   x: number;
@@ -228,18 +228,49 @@ export function HeroSection({ insight }: HeroSectionProps) {
     };
   }, []);
 
+  // Subtle GPU-composited scroll parallax on hero eclipse/ash canvas
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '[data-hero-parallax]',
+        { y: -18 },
+        {
+          y: 18,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
       ref={sectionRef}
       id="hunt"
       className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#000000] pt-[39px]"
     >
-      {/* Ash & paleblood particle canvas */}
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0 h-full w-full"
+      {/* Ash & paleblood particle canvas inside parallax wrapper */}
+      <div
+        data-hero-parallax
+        className="pointer-events-none absolute -inset-y-5 inset-x-0 will-change-transform"
         aria-hidden="true"
-      />
+      >
+        <canvas
+          ref={canvasRef}
+          className="h-full w-full"
+          aria-hidden="true"
+        />
+      </div>
 
       {/* Vertical center axis hairline */}
       <div

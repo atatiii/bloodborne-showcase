@@ -1,3 +1,4 @@
+import { useRef, type PointerEvent } from 'react';
 import type { PlateTone } from '../data/hunters';
 import { formatInsightCode, type InsightLevel } from '../lib/insight';
 import { PlateArtwork, type PlateVariant } from './PlateArtwork';
@@ -18,6 +19,7 @@ export interface MediaPlateProps {
   revealColor?: boolean;
   objectPosition?: string;
   loading?: 'lazy' | 'eager';
+  parallax?: boolean;
   className?: string;
 }
 
@@ -55,12 +57,34 @@ export function MediaPlate({
   revealColor = false,
   objectPosition = '50% 25%',
   loading = 'lazy',
+  parallax = false,
   className = '',
 }: MediaPlateProps) {
+  const lanternRef = useRef<HTMLDivElement | null>(null);
   const insightCode = formatInsightCode(insight);
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!imageSrc || event.pointerType !== 'mouse') return;
+    const lantern = lanternRef.current;
+    if (!lantern) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    lantern.style.setProperty('--mx', `${x}px`);
+    lantern.style.setProperty('--my', `${y}px`);
+    lantern.dataset.lanternActive = 'true';
+  };
+
+  const handlePointerLeave = () => {
+    const lantern = lanternRef.current;
+    if (!lantern) return;
+    lantern.dataset.lanternActive = 'false';
+  };
 
   return (
     <div
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       className={`relative overflow-hidden border bg-[#0A0A0C] select-none transition-colors duration-[300ms] ${
         insight === 99 && imageSrc
           ? 'border-[#790005]/55'
@@ -103,17 +127,36 @@ export function MediaPlate({
         </div>
       ) : null}
 
-      {/* Chiaroscuro oil plate image with monochrome-to-color hover reveal */}
+      {/* Chiaroscuro oil plate image wrapped so scroll parallax never collides with hover scale */}
       {imageSrc && (
-        <img
-          src={imageSrc}
-          alt={alt ?? title}
-          loading={loading}
-          decoding="async"
-          data-insight-level={insightCode}
-          data-reveal-color={revealColor ? 'true' : 'false'}
-          style={{ objectPosition }}
-          className="oil-plate-img absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03]"
+        <div
+          data-parallax-target={parallax ? 'true' : undefined}
+          className={
+            parallax
+              ? 'pointer-events-none absolute -inset-y-5 inset-x-0 will-change-transform'
+              : 'pointer-events-none absolute inset-0'
+          }
+        >
+          <img
+            src={imageSrc}
+            alt={alt ?? title}
+            loading={loading}
+            decoding="async"
+            data-insight-level={insightCode}
+            data-reveal-color={revealColor ? 'true' : 'false'}
+            style={{ objectPosition }}
+            className="oil-plate-img absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03]"
+          />
+        </div>
+      )}
+
+      {/* Cursor-tracked brass lantern rim light (desktop fine pointers only) */}
+      {imageSrc && (
+        <div
+          ref={lanternRef}
+          data-lantern-active="false"
+          aria-hidden="true"
+          className="oil-lantern-rim pointer-events-none absolute inset-0"
         />
       )}
 

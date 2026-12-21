@@ -28,6 +28,23 @@ export function LoreIntro({ insight }: LoreIntroProps) {
           once: true,
         },
       });
+
+      gsap.utils.toArray<HTMLElement>('[data-parallax-target="true"]').forEach((target) => {
+        gsap.fromTo(
+          target,
+          { y: -18 },
+          {
+            y: 18,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: target.parentElement ?? target,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      });
     }, el);
 
     return () => ctx.revert();
@@ -109,6 +126,7 @@ export function LoreIntro({ insight }: LoreIntroProps) {
               imageSrc="/media/cathedral-ward.webp"
               alt="Chiaroscuro oil painting of Cathedral Ward spires beneath a darkened eclipse"
               objectPosition="50% 45%"
+              parallax={true}
               insight={insight}
             />
           </div>
@@ -123,6 +141,7 @@ export function LoreIntro({ insight }: LoreIntroProps) {
               imageSrc="/media/hunters-dream.webp"
               alt="Chiaroscuro oil painting of the Hunter's Dream workshop terrace beneath a pale moon"
               objectPosition="50% 45%"
+              parallax={true}
               insight={insight}
             />
           </div>

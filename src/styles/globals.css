@@ -1,6 +1,30 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/cinzel-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400-italic.woff2") format("woff2");
+}
+
 @theme {
   --breakpoint-md: 572px;
   --breakpoint-lg: 1025px;
@@ -185,6 +209,30 @@
   animation: insight-vignette-pulse 4.2s ease-in-out infinite;
 }
 
+/* Cursor-tracked brass workshop lantern rim light (desktop fine pointers only) */
+.oil-lantern-rim {
+  display: none;
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .oil-lantern-rim {
+    display: block;
+    transition: opacity 280ms var(--ease-circ-io);
+    mix-blend-mode: screen;
+    background: radial-gradient(
+      240px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(232, 228, 220, 0.12) 0%,
+      rgba(121, 0, 5, 0.09) 38%,
+      rgba(0, 0, 0, 0) 72%
+    );
+  }
+
+  .oil-lantern-rim[data-lantern-active="true"] {
+    opacity: 1;
+  }
+}
+
 /* Archival sharp-edge master volume slider */
 .archival-volume-slider {
   -webkit-appearance: none;
@@ -238,6 +286,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .oil-lantern-rim {
+    display: none !important;
+  }
+
   *,
   *::before,
   *::after {
