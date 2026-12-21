@@ -41,6 +41,7 @@ import { ArsenalSwitcher } from './components/ArsenalSwitcher';
 import { CaryllRunesSection } from './components/CaryllRunesSection';
 import { ElevationMapSection } from './components/ElevationMapSection';
 import { DossierDrawer } from './components/DossierDrawer';
+import { FieldControlsModal } from './components/FieldControlsModal';
 import { PalebloodEpilogue } from './components/PalebloodEpilogue';
 import { Footer } from './components/Footer';
 
@@ -48,12 +49,14 @@ export function App() {
   const lenisRef = useRef<LenisController | null>(null);
   const triggerElRef = useRef<HTMLButtonElement | null>(null);
   const epilogueTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const fieldControlsTriggerRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
   const [equippedRuneId, setEquippedRuneId] = useState<RuneId | null>(() => readStoredRuneId());
   const [foundCords, setFoundCords] = useState<CordId[]>(() => readStoredCords());
   const [epilogueOpen, setEpilogueOpen] = useState<boolean>(false);
+  const [fieldControlsOpen, setFieldControlsOpen] = useState<boolean>(false);
   const [cordToast, setCordToast] = useState<string | null>(null);
   // Always start opt-in per session so UI never claims Audio // ON while muted by autoplay policy
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(false);
@@ -61,7 +64,22 @@ export function App() {
   const sfxEnabledRef = useRef<boolean>(sfxEnabled);
   const insightRef = useRef<InsightLevel>(insight);
   const foundCordsRef = useRef<CordId[]>(foundCords);
+  const activeHunterIdRef = useRef<string | null>(activeHunterId);
+  const epilogueOpenRef = useRef<boolean>(epilogueOpen);
+  const fieldControlsOpenRef = useRef<boolean>(fieldControlsOpen);
   const equippedRune = findRuneById(equippedRuneId);
+
+  useEffect(() => {
+    activeHunterIdRef.current = activeHunterId;
+  }, [activeHunterId]);
+
+  useEffect(() => {
+    epilogueOpenRef.current = epilogueOpen;
+  }, [epilogueOpen]);
+
+  useEffect(() => {
+    fieldControlsOpenRef.current = fieldControlsOpen;
+  }, [fieldControlsOpen]);
 
   useEffect(() => {
     insightRef.current = insight;
@@ -146,12 +164,54 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (activeHunterId || epilogueOpen) {
+    if (activeHunterId || epilogueOpen || fieldControlsOpen) {
       lenisRef.current?.pause();
     } else {
       lenisRef.current?.resume();
     }
-  }, [activeHunterId, epilogueOpen]);
+  }, [activeHunterId, epilogueOpen, fieldControlsOpen]);
+
+  // Global '?' shortcut to toggle Archival Field Controls overlay
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== '?') return;
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (activeHunterIdRef.current !== null || epilogueOpenRef.current) return;
+
+      event.preventDefault();
+      if (fieldControlsOpenRef.current) {
+        if (sfxEnabledRef.current) playDrawerSfx(false);
+        setFieldControlsOpen(false);
+        const trigger = fieldControlsTriggerRef.current;
+        if (trigger) {
+          requestAnimationFrame(() => {
+            if (trigger.isConnected) {
+              trigger.focus({ preventScroll: true });
+            }
+          });
+        }
+      } else {
+        fieldControlsTriggerRef.current = document.activeElement as HTMLElement | null;
+        if (sfxEnabledRef.current) playDrawerSfx(true);
+        setFieldControlsOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleToggleSfx = useCallback(() => {
     setSfxEnabled((prev) => {
@@ -287,6 +347,29 @@ export function App() {
     showToast('ARCHIVAL SEALS // RESET');
   }, [showToast]);
 
+  const handleOpenFieldControls = useCallback((triggerEl: HTMLButtonElement) => {
+    fieldControlsTriggerRef.current = triggerEl;
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(true);
+    }
+    setFieldControlsOpen(true);
+  }, []);
+
+  const handleCloseFieldControls = useCallback(() => {
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(false);
+    }
+    setFieldControlsOpen(false);
+    const trigger = fieldControlsTriggerRef.current;
+    if (trigger) {
+      requestAnimationFrame(() => {
+        if (trigger.isConnected) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
+    }
+  }, []);
+
   return (
     <div
       data-insight={formatInsightCode(insight)}
@@ -316,7 +399,7 @@ export function App() {
         />
         <HunterMarquee
           insight={insight}
-          isPaused={activeHunterId !== null || epilogueOpen}
+          isPaused={activeHunterId !== null || epilogueOpen || fieldControlsOpen}
           onSelectHunter={handleSelectHunter}
         />
         <PullQuote insight={insight} />
@@ -324,7 +407,7 @@ export function App() {
         <OdometerStats />
         <ArsenalSwitcher
           insight={insight}
-          isDrawerOpen={activeHunterId !== null || epilogueOpen}
+          isDrawerOpen={activeHunterId !== null || epilogueOpen || fieldControlsOpen}
           sfxEnabled={sfxEnabled}
         />
         <CaryllRunesSection
@@ -344,6 +427,7 @@ export function App() {
       <Footer
         allCordsFound={foundCords.length >= TOTAL_CORDS}
         onOpenEpilogue={handleOpenEpilogue}
+        onOpenFieldControls={handleOpenFieldControls}
       />
       <DossierDrawer
         hunters={HUNTERS}
@@ -354,6 +438,13 @@ export function App() {
         onCollectCord={handleCollectCord}
         onClose={handleCloseDrawer}
         onNavigate={handleNavigateDrawer}
+      />
+      <FieldControlsModal
+        isOpen={fieldControlsOpen}
+        foundCordsCount={foundCords.length}
+        totalCords={TOTAL_CORDS}
+        insight={insight}
+        onClose={handleCloseFieldControls}
       />
       <PalebloodEpilogue
         isOpen={epilogueOpen}

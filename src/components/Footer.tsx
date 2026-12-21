@@ -1,9 +1,10 @@
 export interface FooterProps {
   allCordsFound: boolean;
   onOpenEpilogue: (triggerEl: HTMLButtonElement) => void;
+  onOpenFieldControls: (triggerEl: HTMLButtonElement) => void;
 }
 
-export function Footer({ allCordsFound, onOpenEpilogue }: FooterProps) {
+export function Footer({ allCordsFound, onOpenEpilogue, onOpenFieldControls }: FooterProps) {
   return (
     <footer className="border-t border-[var(--border-hairline)] bg-[#0A0A0C]/50 py-12">
       <div className="shell-container">
@@ -74,7 +75,7 @@ export function Footer({ allCordsFound, onOpenEpilogue }: FooterProps) {
 
           <div className="flex flex-col justify-between gap-3 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E] md:col-span-3 md:items-end md:text-right">
             <span>Plates // Oil &amp; Archival Schematics</span>
-            <div className="flex flex-col gap-2 md:items-end">
+            <div className="flex flex-col items-start gap-2 md:items-end">
               {allCordsFound && (
                 <button
                   type="button"
@@ -89,7 +90,15 @@ export function Footer({ allCordsFound, onOpenEpilogue }: FooterProps) {
                   <span>Third Cord // Archive Sealed</span>
                 </button>
               )}
-              <span>Archival Tribute // v1.5</span>
+              <button
+                type="button"
+                data-field-controls-trigger
+                onClick={(e) => onOpenFieldControls(e.currentTarget)}
+                className="inline-flex items-center border border-[var(--border-hairline)] bg-black/50 px-2.5 py-1.5 text-[11px] uppercase tracking-[0.12em] text-[#8A8A8E] transition-colors duration-[250ms] hover:border-[#790005] hover:text-[#E8E4DC]"
+              >
+                Field Controls // ?
+              </button>
+              <span>Archival Tribute // v1.6</span>
             </div>
           </div>
         </div>
