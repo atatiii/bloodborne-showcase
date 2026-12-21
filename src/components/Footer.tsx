@@ -1,4 +1,9 @@
-export function Footer() {
+export interface FooterProps {
+  allCordsFound: boolean;
+  onOpenEpilogue: (triggerEl: HTMLButtonElement) => void;
+}
+
+export function Footer({ allCordsFound, onOpenEpilogue }: FooterProps) {
   return (
     <footer className="border-t border-[var(--border-hairline)] bg-[#0A0A0C]/50 py-12">
       <div className="shell-container">
@@ -62,9 +67,25 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="flex flex-col justify-between text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E] md:col-span-3 md:items-end md:text-right">
+          <div className="flex flex-col justify-between gap-3 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E] md:col-span-3 md:items-end md:text-right">
             <span>Plates // Oil &amp; Archival Schematics</span>
-            <span className="mt-2 md:mt-0">Archival Tribute // v1.3</span>
+            <div className="flex flex-col gap-2 md:items-end">
+              {allCordsFound && (
+                <button
+                  type="button"
+                  data-epilogue-trigger
+                  onClick={(e) => onOpenEpilogue(e.currentTarget)}
+                  className="inline-flex items-center gap-2 border border-[#790005]/80 bg-[#4A0404]/20 px-2.5 py-1.5 text-[11px] uppercase tracking-[0.12em] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005] hover:bg-[#4A0404]/35"
+                >
+                  <span
+                    className="inline-block h-1.5 w-1.5 shrink-0 bg-[#C25B5F]"
+                    aria-hidden="true"
+                  />
+                  <span>Third Cord // Archive Sealed</span>
+                </button>
+              )}
+              <span>Archival Tribute // v1.4</span>
+            </div>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CordId } from '../data/cords';
 import { CARYLL_RUNES, type CaryllRune, type RuneId } from '../data/runes';
 import { playRuneSfx } from '../lib/audio';
 import type { InsightLevel } from '../lib/insight';
@@ -10,6 +11,8 @@ export interface CaryllRunesSectionProps {
   sfxEnabled: boolean;
   equippedRuneId: RuneId | null;
   onToggleEquip: (id: RuneId) => void;
+  foundCords: readonly CordId[];
+  onCollectCord: (id: CordId, triggerEl?: HTMLButtonElement | null) => void;
 }
 
 export function CaryllRunesSection({
@@ -17,10 +20,13 @@ export function CaryllRunesSection({
   sfxEnabled,
   equippedRuneId,
   onToggleEquip,
+  foundCords,
+  onCollectCord,
 }: CaryllRunesSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const hasMountedRef = useRef(false);
+  const cord2Found = foundCords.includes('cord-2');
 
   const [selectedId, setSelectedId] = useState<RuneId>(equippedRuneId ?? CARYLL_RUNES[0].id);
 
@@ -310,6 +316,23 @@ export function CaryllRunesSection({
                 <p className="mt-1.5 text-[13px] italic leading-[1.6] text-[#E8E4DC]/90">
                   {activeRune.insight99Note}
                 </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#790005]/35 pt-2.5 text-[11px] uppercase tracking-[0.12em]">
+                  <span className="text-[#8A8A8E]">Seal 02 // Byrgenwerth Memory</span>
+                  <button
+                    type="button"
+                    data-cord-seal="cord-2"
+                    data-cord-collected={cord2Found ? 'true' : 'false'}
+                    disabled={cord2Found}
+                    onClick={(e) => onCollectCord('cord-2', e.currentTarget)}
+                    className={`border px-2.5 py-1 text-[10.5px] uppercase tracking-[0.12em] transition-colors duration-[250ms] ${
+                      cord2Found
+                        ? 'cursor-default border-[var(--border-hairline)] bg-black/40 text-[#8A8A8E]'
+                        : 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC] hover:bg-[#4A0404]/45'
+                    }`}
+                  >
+                    {cord2Found ? 'Recovered // 02' : 'Unseal Fragment'}
+                  </button>
+                </div>
               </div>
             ) : (
               <div

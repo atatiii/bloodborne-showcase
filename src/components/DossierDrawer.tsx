@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import type { CordId } from '../data/cords';
 import type { HunterDossier } from '../data/hunters';
 import { playDrawerSfx } from '../lib/audio';
 import type { InsightLevel } from '../lib/insight';
@@ -11,6 +12,8 @@ export interface DossierDrawerProps {
   activeHunterId: string | null;
   insight: InsightLevel;
   sfxEnabled?: boolean;
+  foundCords: readonly CordId[];
+  onCollectCord: (id: CordId, triggerEl?: HTMLButtonElement | null) => void;
   onClose: () => void;
   onNavigate: (hunterId: string) => void;
 }
@@ -23,9 +26,12 @@ export function DossierDrawer({
   activeHunterId,
   insight,
   sfxEnabled = false,
+  foundCords,
+  onCollectCord,
   onClose,
   onNavigate,
 }: DossierDrawerProps) {
+  const cord3Found = foundCords.includes('cord-3');
   const [displayId, setDisplayId] = useState<string | null>(activeHunterId);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
@@ -447,6 +453,25 @@ export function DossierDrawer({
                   <p className="mt-1.5 font-[var(--font-display)] text-[0.95rem] leading-[1.55] text-[#E8E4DC]">
                     “{hunter.eldritchWhisper}”
                   </p>
+                  {(hunter.id === 'moon-presence' || hunter.id === 'plain-doll') && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#790005]/35 pt-2.5 text-[11px] uppercase tracking-[0.12em]">
+                      <span className="text-[#8A8A8E]">Seal 03 // Paleblood Vigil</span>
+                      <button
+                        type="button"
+                        data-cord-seal="cord-3"
+                        data-cord-collected={cord3Found ? 'true' : 'false'}
+                        disabled={cord3Found}
+                        onClick={(e) => onCollectCord('cord-3', e.currentTarget)}
+                        className={`border px-2.5 py-1 text-[10.5px] uppercase tracking-[0.12em] transition-colors duration-[250ms] ${
+                          cord3Found
+                            ? 'cursor-default border-[var(--border-hairline)] bg-black/40 text-[#8A8A8E]'
+                            : 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC] hover:bg-[#4A0404]/45'
+                        }`}
+                      >
+                        {cord3Found ? 'Recovered // 03' : 'Unseal Fragment'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

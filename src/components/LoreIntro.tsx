@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react';
+import type { CordId } from '../data/cords';
 import type { InsightLevel } from '../lib/insight';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 export interface LoreIntroProps {
   insight: InsightLevel;
+  foundCords: readonly CordId[];
+  onCollectCord: (id: CordId, triggerEl?: HTMLButtonElement | null) => void;
 }
 
-export function LoreIntro({ insight }: LoreIntroProps) {
+export function LoreIntro({ insight, foundCords, onCollectCord }: LoreIntroProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const cord1Found = foundCords.includes('cord-1');
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -144,6 +148,25 @@ export function LoreIntro({ insight }: LoreIntroProps) {
               parallax={true}
               insight={insight}
             />
+            {insight === 99 && (
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border border-[var(--border-hairline)] bg-[#0A0A0C] px-3 py-1.5 text-[11px] uppercase tracking-[0.12em]">
+                <span className="text-[#8A8A8E]">Seal 01 // Abandoned Workshop</span>
+                <button
+                  type="button"
+                  data-cord-seal="cord-1"
+                  data-cord-collected={cord1Found ? 'true' : 'false'}
+                  disabled={cord1Found}
+                  onClick={(e) => onCollectCord('cord-1', e.currentTarget)}
+                  className={`border px-2.5 py-1 text-[10.5px] uppercase tracking-[0.12em] transition-colors duration-[250ms] ${
+                    cord1Found
+                      ? 'cursor-default border-[var(--border-hairline)] bg-black/40 text-[#8A8A8E]'
+                      : 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC] hover:bg-[#4A0404]/45'
+                  }`}
+                >
+                  {cord1Found ? 'Recovered // 01' : 'Unseal Fragment'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

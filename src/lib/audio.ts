@@ -710,3 +710,41 @@ export function playRuneSfx(equipping: boolean): void {
     osc.stop(now + p.end + 0.02);
   });
 }
+
+/**
+ * Quiet, resonant harmonic bell/glass swell played when recovering a hidden Third Cord seal.
+ */
+export function playCordSfx(collectedCount: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const spec =
+    collectedCount >= 3
+      ? { freqs: [146.8, 220, 329.6, 440], duration: 1.1, peak: 0.04 }
+      : collectedCount === 2
+        ? { freqs: [277.2, 415.3, 185], duration: 0.7, peak: 0.038 }
+        : { freqs: [330, 495], duration: 0.55, peak: 0.036 };
+
+  spec.freqs.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(
+      freq * (collectedCount >= 3 ? 0.99 : 0.995),
+      now + spec.duration
+    );
+
+    const layerPeak = idx === 0 ? spec.peak : Math.max(0.016, spec.peak * (0.68 - idx * 0.1));
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(layerPeak, now + 0.045 + idx * 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + spec.duration);
+
+    osc.connect(gain);
+    gain.connect(getMasterBus(ctx));
+    osc.start(now);
+    osc.stop(now + spec.duration + 0.03);
+  });
+}

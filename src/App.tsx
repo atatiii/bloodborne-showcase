@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  TOTAL_CORDS,
+  readStoredCords,
+  writeStoredCords,
+  type CordId,
+} from './data/cords';
 import { HUNTERS } from './data/hunters';
 import {
   findRuneById,
@@ -7,6 +13,7 @@ import {
   type RuneId,
 } from './data/runes';
 import {
+  playCordSfx,
   playDrawerSfx,
   playInsightSfx,
   readStoredVolume,
@@ -33,19 +40,26 @@ import { OdometerStats } from './components/OdometerStats';
 import { ArsenalSwitcher } from './components/ArsenalSwitcher';
 import { CaryllRunesSection } from './components/CaryllRunesSection';
 import { DossierDrawer } from './components/DossierDrawer';
+import { PalebloodEpilogue } from './components/PalebloodEpilogue';
 import { Footer } from './components/Footer';
 
 export function App() {
   const lenisRef = useRef<LenisController | null>(null);
   const triggerElRef = useRef<HTMLButtonElement | null>(null);
+  const epilogueTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
   const [equippedRuneId, setEquippedRuneId] = useState<RuneId | null>(() => readStoredRuneId());
+  const [foundCords, setFoundCords] = useState<CordId[]>(() => readStoredCords());
+  const [epilogueOpen, setEpilogueOpen] = useState<boolean>(false);
+  const [cordToast, setCordToast] = useState<string | null>(null);
   // Always start opt-in per session so UI never claims Audio // ON while muted by autoplay policy
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(false);
   const [volume, setVolumeState] = useState<number>(() => readStoredVolume());
   const sfxEnabledRef = useRef<boolean>(sfxEnabled);
   const insightRef = useRef<InsightLevel>(insight);
+  const foundCordsRef = useRef<CordId[]>(foundCords);
   const equippedRune = findRuneById(equippedRuneId);
 
   useEffect(() => {
@@ -56,6 +70,19 @@ export function App() {
   useEffect(() => {
     writeStoredRuneId(equippedRuneId);
   }, [equippedRuneId]);
+
+  useEffect(() => {
+    foundCordsRef.current = foundCords;
+    writeStoredCords(foundCords);
+  }, [foundCords]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     sfxEnabledRef.current = sfxEnabled;
@@ -118,12 +145,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (activeHunterId) {
+    if (activeHunterId || epilogueOpen) {
       lenisRef.current?.pause();
     } else {
       lenisRef.current?.resume();
     }
-  }, [activeHunterId]);
+  }, [activeHunterId, epilogueOpen]);
 
   const handleToggleSfx = useCallback(() => {
     setSfxEnabled((prev) => {
@@ -184,9 +211,80 @@ export function App() {
     setActiveHunterId(hunterId);
   }, []);
 
+  const showToast = useCallback((message: string) => {
+    setCordToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setCordToast(null);
+      toastTimerRef.current = null;
+    }, 4200);
+  }, []);
+
   const handleToggleEquipRune = useCallback((id: RuneId) => {
     setEquippedRuneId((prev) => (prev === id ? null : id));
   }, []);
+
+  const handleCollectCord = useCallback(
+    (id: CordId, triggerEl?: HTMLButtonElement | null) => {
+      const current = foundCordsRef.current;
+      if (current.includes(id)) return;
+
+      const next: CordId[] = [...current, id];
+      foundCordsRef.current = next;
+      setFoundCords(next);
+
+      if (sfxEnabledRef.current) {
+        playCordSfx(next.length);
+      }
+
+      if (next.length >= TOTAL_CORDS) {
+        showToast('CORD FRAGMENT // 03 OF 03 — ARCHIVE SEALED');
+        epilogueTriggerRef.current = triggerEl ?? null;
+        setActiveHunterId(null);
+        setEpilogueOpen(true);
+      } else {
+        const countLabel = String(next.length).padStart(2, '0');
+        showToast(`CORD FRAGMENT // ${countLabel} OF 03 RECOVERED`);
+      }
+    },
+    [showToast]
+  );
+
+  const handleOpenEpilogue = useCallback((triggerEl: HTMLButtonElement) => {
+    epilogueTriggerRef.current = triggerEl;
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(true);
+    }
+    setEpilogueOpen(true);
+  }, []);
+
+  const handleCloseEpilogue = useCallback(() => {
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(false);
+    }
+    setEpilogueOpen(false);
+    const trigger = epilogueTriggerRef.current;
+    if (trigger) {
+      requestAnimationFrame(() => {
+        if (trigger.isConnected) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
+    }
+  }, []);
+
+  const handleResetSeals = useCallback(() => {
+    foundCordsRef.current = [];
+    setFoundCords([]);
+    writeStoredCords([]);
+    setEpilogueOpen(false);
+    if (sfxEnabledRef.current) {
+      playDrawerSfx(false);
+    }
+    showToast('ARCHIVAL SEALS // RESET');
+  }, [showToast]);
 
   return (
     <div
@@ -210,10 +308,14 @@ export function App() {
       />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <HeroSection insight={insight} />
-        <LoreIntro insight={insight} />
+        <LoreIntro
+          insight={insight}
+          foundCords={foundCords}
+          onCollectCord={handleCollectCord}
+        />
         <HunterMarquee
           insight={insight}
-          isPaused={activeHunterId !== null}
+          isPaused={activeHunterId !== null || epilogueOpen}
           onSelectHunter={handleSelectHunter}
         />
         <PullQuote insight={insight} />
@@ -221,7 +323,7 @@ export function App() {
         <OdometerStats />
         <ArsenalSwitcher
           insight={insight}
-          isDrawerOpen={activeHunterId !== null}
+          isDrawerOpen={activeHunterId !== null || epilogueOpen}
           sfxEnabled={sfxEnabled}
         />
         <CaryllRunesSection
@@ -229,17 +331,45 @@ export function App() {
           sfxEnabled={sfxEnabled}
           equippedRuneId={equippedRuneId}
           onToggleEquip={handleToggleEquipRune}
+          foundCords={foundCords}
+          onCollectCord={handleCollectCord}
         />
       </main>
-      <Footer />
+      <Footer
+        allCordsFound={foundCords.length >= TOTAL_CORDS}
+        onOpenEpilogue={handleOpenEpilogue}
+      />
       <DossierDrawer
         hunters={HUNTERS}
         activeHunterId={activeHunterId}
         insight={insight}
         sfxEnabled={sfxEnabled}
+        foundCords={foundCords}
+        onCollectCord={handleCollectCord}
         onClose={handleCloseDrawer}
         onNavigate={handleNavigateDrawer}
       />
+      <PalebloodEpilogue
+        isOpen={epilogueOpen}
+        onClose={handleCloseEpilogue}
+        onResetSeals={handleResetSeals}
+      />
+      {cordToast && (
+        <div
+          data-cord-toast
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 z-[98] max-w-[calc(100vw-2rem)] border border-[#790005] bg-[#0A0A0C]/95 px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] text-[#E8E4DC] backdrop-blur-md"
+        >
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-1.5 w-1.5 shrink-0 bg-[#C25B5F]"
+              aria-hidden="true"
+            />
+            <span>{cordToast}</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

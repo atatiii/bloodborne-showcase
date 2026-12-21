@@ -7,15 +7,18 @@ An unofficial, non-commercial Bloodborne fan showcase and portfolio tribute buil
 ## Stack
 
 - **Framework:** Vite 6 + React 19 + TypeScript (`strict: true`)
-- **Styling:** Tailwind CSS v4 + CSS custom properties (`Cinzel` + `IBM Plex Mono`)
-- **Motion:** GSAP (`ScrollTrigger`) + Lenis smooth scrolling (`prefers-reduced-motion` guarded)
+- **Styling:** Tailwind CSS v4 + CSS custom properties (self-hosted `.woff2` `Cinzel` + `IBM Plex Mono`, zero external network requests)
+- **Motion:** GSAP (`ScrollTrigger` + subtle depth parallax) + Lenis smooth scrolling (`prefers-reduced-motion` guarded)
 - **Audio:** Opt-in looped archival soundtrack (`/audio/theme.mp3`) + Web Audio API SFX & Insight-reactive filtering (lazy `AudioContext`, silent procedural drone fallback)
 - **Media & Icons:** 10 optimized chiaroscuro oil plates (`.webp`), `lucide-react`, and animated procedural SVG weapon schematics
 - **Deployment:** Cloudflare Workers static assets (`wrangler.jsonc`)
 
 ## Key Features
 
-- **Chiaroscuro Oil Gallery & Insight-Reactive Reveal:** 10 web-optimized `.webp` oil paintings (`Cathedral Ward`, `Hunter's Dream`, and all `8` Hunter/Adversary portraits) rest in restrained archival monochrome and bloom into full chiaroscuro color on hover/focus and inside the Dossier Drawer. Raising Insight (`40` / `99`) layers eldritch geometric overlays, deepens rim-contrast, and adds a subtle Paleblood edge vignette pulse.
+- **Chiaroscuro Oil Gallery & Lantern Rim Light:** 10 web-optimized `.webp` oil paintings (`Cathedral Ward`, `Hunter's Dream`, and all `8` Hunter/Adversary portraits) rest in restrained archival monochrome and bloom into full chiaroscuro color on hover/focus and inside the Dossier Drawer. Desktop pointers cast a subtle cursor-tracked lantern rim light over oil plates, while the Hero eclipse and Lore plates apply minimal GPU-composited scroll-linked depth parallax. Raising Insight (`40` / `99`) layers eldritch geometric overlays, deepens rim-contrast, and adds a subtle Paleblood edge vignette pulse.
+- **Self-Hosted Archival Typography:** Subsetted `.woff2` files for `Cinzel` and `IBM Plex Mono` served directly from `public/fonts/` with `font-display: swap`—resulting in zero third-party network requests and zero CDN latency.
+- **Interactive Caryll Runes Codex & HUD Badge (`#runes`):** Explore `6` original `1px` geometric ink etching runes (`Hunter`, `Moon`, `Eye`, `Guidance`, `Blood Rapture`, `Formless Oedon`) with full transcriptions, `INSIGHT // 99` altered Byrgenwerth readings, procedural ink-etch SFX, and persistent memory-altar equipping (`localStorage`) surfaced inside the desktop header (and inside the mobile menu drawer).
+- **Hidden `INSIGHT // 99` Third Cord Epilogue:** Raising Insight to `99` silently reveals `3` hidden archival seal triggers (`Abandoned Workshop`, `Byrgenwerth Memory`, and `Paleblood Vigil`). Recovering all three persists across reloads, plays a resonant harmonic bell swell (when audio is active), and unlocks the `Third Cord // Archive Sealed` footer coda featuring a custom `1px` geometric Paleblood Eclipse SVG plate and a `Reset Seals` option.
 - **Archival Darkroom Plate Inspector:** Click any Hunter's oil portrait inside the Dossier Drawer to inspect the uncropped `3:4` painting full-bleed with catalog stamps and layered `Esc` close (closing the inspector first without dismissing the drawer underneath).
 - **Mechanical `L1` Trick-Weapon Blueprints:** Animated GSAP SVG schematics for `Saw Cleaver` (hinged blade pivot), `Hunter Axe` (telescoping shaft & collar), and `Threaded Cane` (7-segment articulated chain whip). Click the mode buttons or press **`L`** while viewing `#arsenal`.
 - **Hunter & Adversary Dossier Drawer:** Seamless auto-drifting horizontal registry (`8` figures) opening an accessible right-anchored slide-over with `Esc` close, backdrop click close, `ArrowLeft` / `ArrowRight` wrapping navigation, `Tab` focus trap, body/Lenis scroll lock, and focus restoration.
