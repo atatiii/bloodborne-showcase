@@ -20,7 +20,42 @@ export function App() {
   useEffect(() => {
     const controller = initLenisSync();
     lenisRef.current = controller;
+
+    // Intercept internal #section anchor links for smooth Lenis navigation
+    const onAnchorClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+
+      const href = anchor.getAttribute('href');
+      if (!href || href === '#' || href === '#main-content') return;
+
+      const section = document.querySelector<HTMLElement>(href);
+      if (!section) return;
+
+      event.preventDefault();
+      // scroll-padding-top: 48px is already handled by Lenis/native CSS; pass 0 to avoid double-offset
+      controller.scrollTo(section, 0);
+      if (window.location.hash !== href) {
+        window.history.replaceState(null, '', href);
+      }
+    };
+
+    document.addEventListener('click', onAnchorClick);
+
     return () => {
+      document.removeEventListener('click', onAnchorClick);
       controller.destroy();
       lenisRef.current = null;
     };
@@ -55,8 +90,14 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#000000] text-[#E8E4DC]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:border focus:border-[#790005] focus:bg-[#0A0A0C] focus:px-4 focus:py-2 focus:text-[12px] focus:uppercase focus:tracking-[0.14em] focus:text-[#E8E4DC]"
+      >
+        Skip to main content
+      </a>
       <HeaderHUD />
-      <main>
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <HeroSection />
         <LoreIntro />
         <HunterMarquee

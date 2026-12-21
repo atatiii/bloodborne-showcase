@@ -21,11 +21,15 @@ export function DossierDrawer({
   onNavigate,
 }: DossierDrawerProps) {
   const [displayId, setDisplayId] = useState<string | null>(activeHunterId);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const prevActiveIdRef = useRef<string | null>(null);
+  const isOpenRef = useRef<boolean>(activeHunterId !== null);
+
+  isOpenRef.current = activeHunterId !== null;
 
   const displayIndex = displayId ? hunters.findIndex((h) => h.id === displayId) : -1;
   const hunter = displayIndex >= 0 ? hunters[displayIndex] : null;
@@ -33,7 +37,15 @@ export function DossierDrawer({
   const prevHunter = displayIndex >= 0 ? hunters[(displayIndex - 1 + total) % total] : null;
   const nextHunter = displayIndex >= 0 ? hunters[(displayIndex + 1) % total] : null;
 
-  // Sync displayId with activeHunterId and animate enter/exit with custom1 (circ.inOut)
+  // Clean up any in-flight GSAP tweens on unmount
+  useEffect(() => {
+    return () => {
+      if (panelRef.current) gsap.killTweensOf(panelRef.current);
+      if (backdropRef.current) gsap.killTweensOf(backdropRef.current);
+    };
+  }, []);
+
+  // Sync displayId with activeHunterId and animate enter/exit safely without stale unmount races
   useEffect(() => {
     const reduce = prefersReducedMotion();
     const wasOpen = prevActiveIdRef.current !== null;
@@ -42,49 +54,67 @@ export function DossierDrawer({
 
     if (isOpen) {
       setDisplayId(activeHunterId);
-      if (!wasOpen) {
-        requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!isOpenRef.current) return;
+        const panel = panelRef.current;
+        const backdrop = backdropRef.current;
+        if (!panel || !backdrop) return;
+
+        if (!wasOpen) {
           closeBtnRef.current?.focus({ preventScroll: true });
-          const panel = panelRef.current;
-          const backdrop = backdropRef.current;
-          if (!panel || !backdrop) return;
+          const currentX = Number(gsap.getProperty(panel, 'xPercent'));
+          const currentOpacity = Number(gsap.getProperty(backdrop, 'opacity'));
+          gsap.killTweensOf([panel, backdrop]);
+
           if (reduce) {
             gsap.set(panel, { xPercent: 0 });
             gsap.set(backdrop, { opacity: 1 });
             return;
           }
-          gsap.fromTo(
-            backdrop,
-            { opacity: 0 },
-            { opacity: 1, duration: DURATIONS.md, ease: EASES.circInOut }
-          );
-          gsap.fromTo(
-            panel,
-            { xPercent: 100 },
-            { xPercent: 0, duration: DURATIONS.md, ease: EASES.circInOut }
-          );
-        });
-      } else {
-        // Transition content when stepping between hunters while open
-        requestAnimationFrame(() => {
-          if (bodyRef.current) {
-            bodyRef.current.scrollTop = 0;
-            if (!reduce) {
-              gsap.fromTo(
-                bodyRef.current.firstElementChild,
-                { opacity: 0, y: 10 },
-                {
-                  opacity: 1,
-                  y: 0,
-                  duration: 0.22,
-                  ease: EASES.circInOut,
-                  clearProps: 'transform,opacity',
-                }
-              );
-            }
+
+          const isMidExit = currentX > 0 && currentX < 100;
+          if (isMidExit) {
+            gsap.to(backdrop, {
+              opacity: 1,
+              duration: DURATIONS.md,
+              ease: EASES.circInOut,
+            });
+            gsap.to(panel, {
+              xPercent: 0,
+              duration: DURATIONS.md,
+              ease: EASES.circInOut,
+            });
+          } else {
+            gsap.fromTo(
+              backdrop,
+              { opacity: currentOpacity > 0 && currentOpacity < 1 ? currentOpacity : 0 },
+              { opacity: 1, duration: DURATIONS.md, ease: EASES.circInOut }
+            );
+            gsap.fromTo(
+              panel,
+              { xPercent: 100 },
+              { xPercent: 0, duration: DURATIONS.md, ease: EASES.circInOut }
+            );
           }
-        });
-      }
+        } else if (bodyRef.current) {
+          bodyRef.current.scrollTop = 0;
+          const contentEl = bodyRef.current.firstElementChild;
+          if (!reduce && contentEl) {
+            gsap.killTweensOf(contentEl);
+            gsap.fromTo(
+              contentEl,
+              { opacity: 0, y: 10 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.22,
+                ease: EASES.circInOut,
+                clearProps: 'transform,opacity',
+              }
+            );
+          }
+        }
+      });
       return;
     }
 
@@ -92,9 +122,13 @@ export function DossierDrawer({
       const panel = panelRef.current;
       const backdrop = backdropRef.current;
       if (reduce || !panel || !backdrop) {
-        setDisplayId(null);
+        if (panel) gsap.killTweensOf(panel);
+        if (backdrop) gsap.killTweensOf(backdrop);
+        if (!isOpenRef.current) setDisplayId(null);
         return;
       }
+
+      gsap.killTweensOf([panel, backdrop]);
       gsap.to(backdrop, {
         opacity: 0,
         duration: DURATIONS.sm,
@@ -104,7 +138,11 @@ export function DossierDrawer({
         xPercent: 100,
         duration: DURATIONS.sm,
         ease: EASES.circInOut,
-        onComplete: () => setDisplayId(null),
+        onComplete: () => {
+          if (!isOpenRef.current) {
+            setDisplayId(null);
+          }
+        },
       });
     }
   }, [activeHunterId]);
@@ -174,7 +212,8 @@ export function DossierDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-[70]"
+      ref={rootRef}
+      className={`fixed inset-0 z-[70] ${activeHunterId === null ? 'pointer-events-none' : ''}`}
       aria-hidden={activeHunterId === null}
     >
       {/* Backdrop */}

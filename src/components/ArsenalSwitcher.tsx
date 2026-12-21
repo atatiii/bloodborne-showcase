@@ -159,7 +159,7 @@ export function ArsenalSwitcher() {
           role="tabpanel"
           aria-labelledby={`tab-${activeWeapon.id}`}
           data-reveal
-          className="grid grid-cols-1 gap-3 lg:grid-cols-12"
+          className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start"
         >
           {/* Left 7 cols: MediaPlate + form switch */}
           <div className="flex flex-col gap-3 lg:col-span-7">

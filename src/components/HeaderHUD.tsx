@@ -1,20 +1,106 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { label: 'Hunt', href: '#hunt' },
-  { label: 'Lore', href: '#lore' },
-  { label: 'Hunters', href: '#hunters' },
-  { label: 'Timeline', href: '#timeline' },
-  { label: 'Metrics', href: '#metrics' },
-  { label: 'Arsenal', href: '#arsenal' },
+  { label: 'Hunt', href: '#hunt', id: 'hunt' },
+  { label: 'Lore', href: '#lore', id: 'lore' },
+  { label: 'Hunters', href: '#hunters', id: 'hunters' },
+  { label: 'Timeline', href: '#timeline', id: 'timeline' },
+  { label: 'Metrics', href: '#metrics', id: 'metrics' },
+  { label: 'Arsenal', href: '#arsenal', id: 'arsenal' },
 ] as const;
 
 export function HeaderHUD() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('#hunt');
+  const headerRef = useRef<HTMLElement | null>(null);
+  const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // Scroll-spy active section highlighting
+  useEffect(() => {
+    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
+      (el): el is HTMLElement => el !== null
+    );
+    if (sections.length === 0) return;
+
+    const visibleMap = new Map<string, boolean>();
+
+    const updateActive = () => {
+      if (window.scrollY < 120) {
+        setActiveSection('#hunt');
+        return;
+      }
+      for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
+        const id = NAV_ITEMS[i].id;
+        if (visibleMap.get(id)) {
+          setActiveSection(`#${id}`);
+          return;
+        }
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visibleMap.set(entry.target.id, entry.isIntersecting);
+        }
+        updateActive();
+      },
+      {
+        rootMargin: '-35% 0px -55% 0px',
+        threshold: 0,
+      }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    const onScroll = () => {
+      if (window.scrollY < 120) {
+        setActiveSection('#hunt');
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // Close mobile menu on Escape or outside pointerdown
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        toggleBtnRef.current?.focus({ preventScroll: true });
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (headerRef.current && target && !headerRef.current.contains(target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-[var(--border-hairline)] bg-black/75 backdrop-blur-md">
+    <header
+      ref={headerRef}
+      className="fixed inset-x-0 top-0 z-50 border-b border-[var(--border-hairline)] bg-black/75 backdrop-blur-md"
+    >
       <div className="shell-container">
         <nav
           aria-label="Primary navigation"
@@ -22,16 +108,28 @@ export function HeaderHUD() {
         >
           {/* Left desktop links */}
           <ul className="hidden items-center gap-4 lg:flex">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <a
-                  href={item.href}
-                  className="text-[12px] uppercase tracking-[0.1em] text-[#8A8A8E] transition-colors duration-[250ms] hover:text-[#E8E4DC]"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.href;
+              return (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={`relative inline-flex items-center py-1 text-[12px] uppercase tracking-[0.1em] transition-colors duration-[250ms] ${
+                      isActive ? 'text-[#E8E4DC]' : 'text-[#8A8A8E] hover:text-[#E8E4DC]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {isActive && (
+                      <span
+                        className="absolute inset-x-0 -bottom-[2px] h-px bg-[#790005]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
 
           {/* Center wordmark (left on mobile) */}
@@ -54,6 +152,7 @@ export function HeaderHUD() {
               Blood Moon // 01
             </span>
             <button
+              ref={toggleBtnRef}
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
@@ -75,17 +174,25 @@ export function HeaderHUD() {
         >
           <div className="shell-container py-3">
             <ul className="grid grid-cols-2 gap-1">
-              {NAV_ITEMS.map((item) => (
-                <li key={item.href}>
-                  <a
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    className="block border border-[var(--border-hairline)] bg-black/50 px-3 py-2.5 text-[12px] uppercase tracking-[0.12em] text-[#E8E4DC] transition-colors hover:border-[#790005]"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeSection === item.href;
+                return (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      aria-current={isActive ? 'location' : undefined}
+                      onClick={() => setMenuOpen(false)}
+                      className={`block border px-3 py-2.5 text-[12px] uppercase tracking-[0.12em] transition-colors ${
+                        isActive
+                          ? 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC]'
+                          : 'border-[var(--border-hairline)] bg-black/50 text-[#E8E4DC] hover:border-[#790005]'
+                      }`}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
             <p className="mt-3 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E]">
               Blood Moon // Unofficial Tribute

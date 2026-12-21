@@ -29,7 +29,18 @@ export interface LenisController {
   lenis: Lenis | null;
   pause: () => void;
   resume: () => void;
+  scrollTo: (target: string | HTMLElement, offset?: number) => void;
   destroy: () => void;
+}
+
+function nativeScrollFallback(target: string | HTMLElement, offset: number) {
+  const el =
+    typeof target === 'string'
+      ? document.querySelector<HTMLElement>(target)
+      : target;
+  if (!el) return;
+  const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY + offset);
+  window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
 }
 
 export function initLenisSync(): LenisController {
@@ -38,6 +49,7 @@ export function initLenisSync(): LenisController {
       lenis: null,
       pause: () => {},
       resume: () => {},
+      scrollTo: (target, offset = -40) => nativeScrollFallback(target, offset),
       destroy: () => {},
     };
   }
@@ -67,6 +79,9 @@ export function initLenisSync(): LenisController {
     lenis,
     pause: () => lenis.stop(),
     resume: () => lenis.start(),
+    scrollTo: (target, offset = -40) => {
+      lenis.scrollTo(target, { offset, duration: 0.9 });
+    },
     destroy: () => {
       lenis.off('scroll', onScroll);
       gsap.ticker.remove(onTick);

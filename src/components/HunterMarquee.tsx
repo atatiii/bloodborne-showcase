@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
-import { HUNTERS } from '../data/hunters';
+import { HUNTERS, type HunterDossier } from '../data/hunters';
 import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
@@ -16,6 +16,8 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
   const focusPausedRef = useRef(false);
   const drawerPausedRef = useRef(isPaused);
   const manualCooldownUntilRef = useRef(0);
+  const accRef = useRef(0);
+  const [reduceMotion] = useState<boolean>(() => prefersReducedMotion());
 
   useEffect(() => {
     drawerPausedRef.current = isPaused;
@@ -24,7 +26,7 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
   // Section & card reveals
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || prefersReducedMotion()) return;
+    if (!el || reduceMotion) return;
 
     const ctx = gsap.context(() => {
       gsap.from('[data-reveal]', {
@@ -43,11 +45,12 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
     }, el);
 
     return () => ctx.revert();
-  }, []);
+  }, [reduceMotion]);
 
-  // Gentle auto-drift ticker pausing on hover, focus, drawer open, reduced motion, or manual nav
+  // Smooth auto-drift with fractional accumulator (fixes 1x DPR sub-pixel scrollLeft floor)
+  // and seamless modulo wrap across the duplicated track.
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (reduceMotion) return;
 
     const drift = (_time: number, deltaTime: number) => {
       const track = trackRef.current;
@@ -62,14 +65,24 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
         return;
       }
 
-      const maxScroll = track.scrollWidth - track.clientWidth;
-      if (maxScroll <= 1) return;
+      const halfWidth = track.scrollWidth / 2;
+      if (halfWidth <= track.clientWidth / 2 || track.scrollWidth <= track.clientWidth + 1) {
+        return;
+      }
 
-      const step = (deltaTime / 16.667) * 0.35;
-      if (track.scrollLeft + step >= maxScroll - 1) {
-        track.scrollLeft = 0;
-      } else {
-        track.scrollLeft += step;
+      const clampedDelta = Math.min(deltaTime, 50);
+      const step = (clampedDelta / 16.667) * 0.55;
+      accRef.current += step;
+
+      if (accRef.current >= 1) {
+        const whole = Math.trunc(accRef.current);
+        accRef.current -= whole;
+        const nextLeft = track.scrollLeft + whole;
+        if (nextLeft >= halfWidth) {
+          track.scrollLeft = nextLeft - halfWidth;
+        } else {
+          track.scrollLeft = nextLeft;
+        }
       }
     };
 
@@ -77,18 +90,90 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
     return () => {
       gsap.ticker.remove(drift);
     };
-  }, []);
+  }, [reduceMotion]);
 
   const scrollTrack = (direction: 'prev' | 'next') => {
     const el = trackRef.current;
     if (!el) return;
     manualCooldownUntilRef.current = Date.now() + 2500;
-    const distance = Math.max(300, el.clientWidth * 0.65);
+    accRef.current = 0;
+
+    const halfWidth = el.scrollWidth / 2;
+    const distance = Math.max(300, Math.round(el.clientWidth * 0.65));
+
+    if (!reduceMotion && direction === 'prev' && el.scrollLeft < 20 && halfWidth > 0) {
+      el.scrollLeft += halfWidth;
+    } else if (
+      !reduceMotion &&
+      direction === 'next' &&
+      el.scrollLeft >= halfWidth &&
+      halfWidth > 0
+    ) {
+      el.scrollLeft -= halfWidth;
+    }
+
     el.scrollBy({
       left: direction === 'next' ? distance : -distance,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      behavior: reduceMotion ? 'auto' : 'smooth',
     });
   };
+
+  const renderCard = (hunter: HunterDossier, isClone: boolean) => (
+    <button
+      key={isClone ? `${hunter.id}-clone` : hunter.id}
+      type="button"
+      onClick={(event) => {
+        if (isClone) {
+          const canonical = trackRef.current?.querySelector<HTMLButtonElement>(
+            `[data-hunter-card="${hunter.id}"]`
+          );
+          onSelectHunter?.(hunter.id, canonical ?? event.currentTarget);
+        } else {
+          onSelectHunter?.(hunter.id, event.currentTarget);
+        }
+      }}
+      data-hunter-card={isClone ? undefined : hunter.id}
+      data-reveal={isClone ? undefined : true}
+      aria-hidden={isClone ? true : undefined}
+      tabIndex={isClone ? -1 : undefined}
+      className="group flex w-[272px] shrink-0 flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] text-left transition-colors duration-[250ms] hover:border-[#790005] sm:w-[300px] lg:w-[316px]"
+    >
+      <div className="p-2 pb-0">
+        <MediaPlate
+          plateId={hunter.plateId}
+          title={hunter.name}
+          subtitle={hunter.arena}
+          aspectRatio="3/4"
+          tone={hunter.tone}
+        />
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between p-3">
+        <div>
+          <div className="flex items-center justify-between gap-2 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E]">
+            <span>{hunter.index}</span>
+            <span>{hunter.classification}</span>
+          </div>
+
+          <h3 className="mt-2 font-[var(--font-display)] text-[1.125rem] uppercase tracking-[0.06em] text-[#E8E4DC]">
+            {hunter.name}
+          </h3>
+          <p className="mt-0.5 text-[12px] uppercase tracking-[0.08em] text-[#8A8A8E]">
+            {hunter.epithet}
+          </p>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 text-[12px] uppercase tracking-[0.14em] text-[#E8E4DC]/80 transition-colors duration-[250ms] group-hover:text-[#E8E4DC]">
+          <span>Open Dossier</span>
+          <ArrowUpRight
+            size={13}
+            strokeWidth={1.5}
+            className="text-[#8A8A8E] transition-all duration-[250ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#790005]"
+          />
+        </div>
+      </div>
+    </button>
+  );
 
   return (
     <section
@@ -139,7 +224,7 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
           </div>
         </div>
 
-        {/* Horizontal track (snap disabled while drifting smoothly; pauses on hover/focus/open) */}
+        {/* Horizontal track with seamless duplicate set when motion is allowed */}
         <div
           ref={trackRef}
           onMouseEnter={() => {
@@ -160,51 +245,8 @@ export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarque
           role="region"
           aria-label="Hunter and Boss archival cards"
         >
-          {HUNTERS.map((hunter) => (
-            <button
-              key={hunter.id}
-              type="button"
-              onClick={(event) => onSelectHunter?.(hunter.id, event.currentTarget)}
-              data-hunter-card={hunter.id}
-              data-reveal
-              className="group flex w-[272px] shrink-0 flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] text-left transition-colors duration-[250ms] hover:border-[#790005] sm:w-[300px] lg:w-[316px]"
-            >
-              <div className="p-2 pb-0">
-                <MediaPlate
-                  plateId={hunter.plateId}
-                  title={hunter.name}
-                  subtitle={hunter.arena}
-                  aspectRatio="3/4"
-                  tone={hunter.tone}
-                />
-              </div>
-
-              <div className="flex flex-1 flex-col justify-between p-3">
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E]">
-                    <span>{hunter.index}</span>
-                    <span>{hunter.classification}</span>
-                  </div>
-
-                  <h3 className="mt-2 font-[var(--font-display)] text-[1.125rem] uppercase tracking-[0.06em] text-[#E8E4DC]">
-                    {hunter.name}
-                  </h3>
-                  <p className="mt-0.5 text-[12px] uppercase tracking-[0.08em] text-[#8A8A8E]">
-                    {hunter.epithet}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 text-[12px] uppercase tracking-[0.14em] text-[#E8E4DC]/80 transition-colors duration-[250ms] group-hover:text-[#E8E4DC]">
-                  <span>Open Dossier</span>
-                  <ArrowUpRight
-                    size={13}
-                    strokeWidth={1.5}
-                    className="text-[#8A8A8E] transition-all duration-[250ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#790005]"
-                  />
-                </div>
-              </div>
-            </button>
-          ))}
+          {HUNTERS.map((hunter) => renderCard(hunter, false))}
+          {!reduceMotion && HUNTERS.map((hunter) => renderCard(hunter, true))}
         </div>
       </div>
     </section>

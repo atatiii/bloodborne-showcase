@@ -116,7 +116,7 @@ export function LoreTimeline() {
 
                 {/* Cols 5-10: Multi-sentence lore prose */}
                 <div className="lg:col-start-5 lg:col-span-6">
-                  <p className="text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]">
+                  <p className="max-w-[64ch] text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]">
                     {entry.summary}
                   </p>
                 </div>

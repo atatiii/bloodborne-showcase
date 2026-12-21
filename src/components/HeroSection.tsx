@@ -6,18 +6,20 @@ interface AshParticle {
   x: number;
   y: number;
   r: number;
-  vx: number;
-  vy: number;
+  vx: number; // px/sec
+  vy: number; // px/sec
   alpha: number;
   crimson: boolean;
 }
 
 export function HeroSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    const section = sectionRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!section || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -25,6 +27,9 @@ export function HeroSection() {
     let width = 0;
     let height = 0;
     let rafId = 0;
+    let isInView = true;
+    let lastTime = 0;
+    let cachedHaze: CanvasGradient | null = null;
     let particles: AshParticle[] = [];
 
     const createParticles = (count: number): AshParticle[] =>
@@ -34,29 +39,14 @@ export function HeroSection() {
           x: Math.random() * width,
           y: Math.random() * height,
           r: crimson ? 1.4 + Math.random() * 1.4 : 0.7 + Math.random() * 1.2,
-          vx: (Math.random() - 0.5) * 0.22,
-          vy: -0.14 - Math.random() * 0.28,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -(9 + Math.random() * 17),
           alpha: crimson ? 0.16 + Math.random() * 0.22 : 0.08 + Math.random() * 0.22,
           crimson,
         };
       });
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = Math.max(rect.width, 1);
-      height = Math.max(rect.height, 1);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = width < 600 ? 34 : 68;
-      particles = createParticles(count);
-    };
-
-    const drawFrame = (advance: boolean) => {
-      ctx.clearRect(0, 0, width, height);
-
-      // Faint paleblood atmospheric haze near upper center
+    const buildGradient = () => {
       const haze = ctx.createRadialGradient(
         width * 0.5,
         height * 0.34,
@@ -68,13 +58,34 @@ export function HeroSection() {
       haze.addColorStop(0, 'rgba(121, 0, 5, 0.16)');
       haze.addColorStop(0.38, 'rgba(74, 4, 4, 0.08)');
       haze.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = haze;
-      ctx.fillRect(0, 0, width, height);
+      cachedHaze = haze;
+    };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(rect.width, 1);
+      height = Math.max(rect.height, 1);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildGradient();
+      const count = width < 600 ? 34 : 68;
+      particles = createParticles(count);
+    };
+
+    const drawFrame = (dt: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      if (cachedHaze) {
+        ctx.fillStyle = cachedHaze;
+        ctx.fillRect(0, 0, width, height);
+      }
 
       for (const p of particles) {
-        if (advance) {
-          p.x += p.vx;
-          p.y += p.vy;
+        if (dt > 0) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
           if (p.y < -8) {
             p.y = height + 8;
             p.x = Math.random() * width;
@@ -91,36 +102,79 @@ export function HeroSection() {
       }
     };
 
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTime = 0;
+    };
+
+    const loop = (now: number) => {
+      if (reduceMotion || !isInView || document.hidden) {
+        stopLoop();
+        return;
+      }
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
+      lastTime = now;
+      drawFrame(dt);
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    const startLoop = () => {
+      if (reduceMotion || rafId || !isInView || document.hidden) return;
+      lastTime = 0;
+      rafId = window.requestAnimationFrame(loop);
+    };
+
     resize();
-    drawFrame(false);
+    drawFrame(0);
 
     const onResize = () => {
       resize();
-      if (reduceMotion) {
-        drawFrame(false);
+      if (reduceMotion || !isInView) {
+        drawFrame(0);
       }
     };
 
-    window.addEventListener('resize', onResize, { passive: true });
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
 
-    if (!reduceMotion) {
-      const loop = () => {
-        if (!document.hidden) {
-          drawFrame(true);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isInView = Boolean(entry?.isIntersecting);
+        if (isInView) {
+          startLoop();
+        } else {
+          stopLoop();
         }
-        rafId = window.requestAnimationFrame(loop);
-      };
-      rafId = window.requestAnimationFrame(loop);
-    }
+      },
+      { threshold: 0 }
+    );
+
+    observer.observe(section);
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    startLoop();
 
     return () => {
+      stopLoop();
+      observer.disconnect();
       window.removeEventListener('resize', onResize);
-      if (rafId) window.cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
   return (
     <section
+      ref={sectionRef}
       id="hunt"
       className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#000000] pt-[39px]"
     >
@@ -142,7 +196,7 @@ export function HeroSection() {
         {/* Top telemetry row */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
           <span>Yharnam // 51°N</span>
-          <span className="hidden sm:inline text-[#E8E4DC]/80">
+          <span className="hidden text-[#E8E4DC]/80 sm:inline">
             Paleblood Archival Record
           </span>
           <span>Est. 2015</span>
