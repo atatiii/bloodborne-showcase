@@ -1,8 +1,36 @@
+import { useEffect, useRef } from 'react';
+import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 export function LoreIntro() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('[data-reveal]', {
+        opacity: 0,
+        y: 24,
+        duration: DURATIONS.sm,
+        stagger: 0.08,
+        ease: EASES.circInOut,
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="lore"
       className="relative bg-[#000000] py-16 lg:py-24"
     >
@@ -16,22 +44,32 @@ export function LoreIntro() {
         {/* Centered editorial block */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           <div className="flex flex-col items-center text-center lg:col-start-4 lg:col-span-6">
-            <p className="mb-3 text-[12px] uppercase tracking-[0.18em] text-[#8A8A8E]">
+            <p
+              data-reveal
+              className="mb-3 text-[12px] uppercase tracking-[0.18em] text-[#8A8A8E]"
+            >
               01 // Archival Prologue
             </p>
             <h2
+              data-reveal
               className="font-[var(--font-display)] uppercase tracking-[0.06em] text-[#E8E4DC]"
               style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.05 }}
             >
               Fear the Old Blood
             </h2>
-            <p className="mt-6 text-[13.5px] leading-[1.65] text-[#E8E4DC]/85 md:text-[14px]">
+            <p
+              data-reveal
+              className="mt-6 text-[13.5px] leading-[1.65] text-[#E8E4DC]/85 md:text-[14px]"
+            >
               Carved into towering limestone cliffs above a blackened valley, the city of Yharnam
               rose upon a single miraculous discovery pulled from subterranean tombs. Pilgrims
               arrived seeking cures for incurable wasting fevers—only to trade one malady for a
               feral curse carried inside every sanctified vial.
             </p>
-            <p className="mt-4 text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]">
+            <p
+              data-reveal
+              className="mt-4 text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]"
+            >
               When the moon sinks low and hangs bruised over the Cathedral Ward, ordinary citizens
               bolt their doors against the baying streets while contracted hunters step from the
               Workshop to contain what the Healing Church could never confess.
@@ -41,20 +79,24 @@ export function LoreIntro() {
 
         {/* Two-plate visual diptych */}
         <div className="mt-12 grid grid-cols-1 gap-3 md:grid-cols-2 lg:mt-16">
-          <MediaPlate
-            plateId="PLT-01"
-            title="Cathedral Ward"
-            subtitle="Spire Axis & Grand Steps"
-            aspectRatio="16/9"
-            tone="void"
-          />
-          <MediaPlate
-            plateId="PLT-02"
-            title="Hunter's Dream"
-            subtitle="Workshop Terrace & Pale Flowers"
-            aspectRatio="16/9"
-            tone="blood"
-          />
+          <div data-reveal>
+            <MediaPlate
+              plateId="PLT-01"
+              title="Cathedral Ward"
+              subtitle="Spire Axis & Grand Steps"
+              aspectRatio="16/9"
+              tone="void"
+            />
+          </div>
+          <div data-reveal>
+            <MediaPlate
+              plateId="PLT-02"
+              title="Hunter's Dream"
+              subtitle="Workshop Terrace & Pale Flowers"
+              aspectRatio="16/9"
+              tone="blood"
+            />
+          </div>
         </div>
       </div>
     </section>

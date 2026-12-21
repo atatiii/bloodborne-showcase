@@ -19,21 +19,21 @@ export const ODOMETER_STATS: readonly OdometerStat[] = [
   },
   {
     id: 'boss-encounters',
-    value: '26',
-    digits: ['2', '6'],
+    value: '22',
+    digits: ['2', '2'],
     label: 'Boss Encounters',
-    sublabel: 'BASE + OLD HUNTERS',
+    sublabel: '17 BASE + 5 OLD HUNTERS',
     description:
-      'Twenty-six curated nightmares spanning Yharnam’s cathedrals, nightmare frontiers, and the Astral Clocktower expansion.',
+      'Seventeen base encounters across Yharnam’s cathedrals and nightmares, plus five harrowing trials inside The Old Hunters expansion.',
   },
   {
     id: 'trick-weapons',
-    value: '22',
-    digits: ['2', '2'],
+    value: '26',
+    digits: ['2', '6'],
     label: 'Trick Weapons',
-    sublabel: 'RIGHT-HAND ARSENAL',
+    sublabel: '15 BASE + 11 OLD HUNTERS',
     description:
-      'Two-form mechanical arms forged across the Workshop, Healing Church, and Cainhurst—each doubling as two distinct fighting styles.',
+      'Fifteen base mechanical arms supplemented by eleven Old Hunters additions—each transforming between two distinct fighting styles.',
   },
   {
     id: 'max-insight',

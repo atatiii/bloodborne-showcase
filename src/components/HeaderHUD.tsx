@@ -18,7 +18,7 @@ export function HeaderHUD() {
       <div className="shell-container">
         <nav
           aria-label="Primary navigation"
-          className="grid h-[37px] grid-cols-2 items-center gap-3 lg:h-[39px] lg:grid-cols-3"
+          className="flex h-[37px] items-center justify-between gap-3 lg:grid lg:h-[39px] lg:grid-cols-3"
         >
           {/* Left desktop links */}
           <ul className="hidden items-center gap-4 lg:flex">
@@ -38,7 +38,7 @@ export function HeaderHUD() {
           <div className="flex items-center justify-start lg:justify-center">
             <a
               href="#hunt"
-              className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#E8E4DC]"
+              className="flex items-center gap-2 whitespace-nowrap text-[12px] uppercase tracking-[0.16em] text-[#E8E4DC]"
             >
               <span
                 className="inline-block h-1.5 w-1.5 bg-[#790005]"

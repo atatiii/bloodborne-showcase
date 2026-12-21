@@ -1,0 +1,366 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import type { HunterDossier } from '../data/hunters';
+import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
+import { MediaPlate } from './MediaPlate';
+
+export interface DossierDrawerProps {
+  hunters: readonly HunterDossier[];
+  activeHunterId: string | null;
+  onClose: () => void;
+  onNavigate: (hunterId: string) => void;
+}
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function DossierDrawer({
+  hunters,
+  activeHunterId,
+  onClose,
+  onNavigate,
+}: DossierDrawerProps) {
+  const [displayId, setDisplayId] = useState<string | null>(activeHunterId);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const prevActiveIdRef = useRef<string | null>(null);
+
+  const displayIndex = displayId ? hunters.findIndex((h) => h.id === displayId) : -1;
+  const hunter = displayIndex >= 0 ? hunters[displayIndex] : null;
+  const total = hunters.length;
+  const prevHunter = displayIndex >= 0 ? hunters[(displayIndex - 1 + total) % total] : null;
+  const nextHunter = displayIndex >= 0 ? hunters[(displayIndex + 1) % total] : null;
+
+  // Sync displayId with activeHunterId and animate enter/exit with custom1 (circ.inOut)
+  useEffect(() => {
+    const reduce = prefersReducedMotion();
+    const wasOpen = prevActiveIdRef.current !== null;
+    const isOpen = activeHunterId !== null;
+    prevActiveIdRef.current = activeHunterId;
+
+    if (isOpen) {
+      setDisplayId(activeHunterId);
+      if (!wasOpen) {
+        requestAnimationFrame(() => {
+          closeBtnRef.current?.focus({ preventScroll: true });
+          const panel = panelRef.current;
+          const backdrop = backdropRef.current;
+          if (!panel || !backdrop) return;
+          if (reduce) {
+            gsap.set(panel, { xPercent: 0 });
+            gsap.set(backdrop, { opacity: 1 });
+            return;
+          }
+          gsap.fromTo(
+            backdrop,
+            { opacity: 0 },
+            { opacity: 1, duration: DURATIONS.md, ease: EASES.circInOut }
+          );
+          gsap.fromTo(
+            panel,
+            { xPercent: 100 },
+            { xPercent: 0, duration: DURATIONS.md, ease: EASES.circInOut }
+          );
+        });
+      } else {
+        // Transition content when stepping between hunters while open
+        requestAnimationFrame(() => {
+          if (bodyRef.current) {
+            bodyRef.current.scrollTop = 0;
+            if (!reduce) {
+              gsap.fromTo(
+                bodyRef.current.firstElementChild,
+                { opacity: 0, y: 10 },
+                {
+                  opacity: 1,
+                  y: 0,
+                  duration: 0.22,
+                  ease: EASES.circInOut,
+                  clearProps: 'transform,opacity',
+                }
+              );
+            }
+          }
+        });
+      }
+      return;
+    }
+
+    if (wasOpen && !isOpen) {
+      const panel = panelRef.current;
+      const backdrop = backdropRef.current;
+      if (reduce || !panel || !backdrop) {
+        setDisplayId(null);
+        return;
+      }
+      gsap.to(backdrop, {
+        opacity: 0,
+        duration: DURATIONS.sm,
+        ease: EASES.circInOut,
+      });
+      gsap.to(panel, {
+        xPercent: 100,
+        duration: DURATIONS.sm,
+        ease: EASES.circInOut,
+        onComplete: () => setDisplayId(null),
+      });
+    }
+  }, [activeHunterId]);
+
+  // Body scroll lock while open
+  useEffect(() => {
+    if (!activeHunterId) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [activeHunterId]);
+
+  // Keyboard handling: Escape, ArrowLeft/Right, Tab focus trap
+  useEffect(() => {
+    if (!activeHunterId || !prevHunter || !nextHunter) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        onNavigate(prevHunter.id);
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        onNavigate(nextHunter.id);
+        return;
+      }
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (event.shiftKey) {
+          if (!active || active === first || !panelRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !panelRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeHunterId, nextHunter, onClose, onNavigate, prevHunter]);
+
+  if (!hunter || !prevHunter || !nextHunter) {
+    return null;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[70]"
+      aria-hidden={activeHunterId === null}
+    >
+      {/* Backdrop */}
+      <div
+        ref={backdropRef}
+        onClick={onClose}
+        className="fixed inset-0 bg-black/80 backdrop-blur-[2px]"
+      />
+
+      {/* Slide-over panel */}
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dossier-drawer-title"
+        className="fixed inset-y-0 right-0 z-[75] flex w-full max-w-[560px] flex-col border-l border-[var(--border-hairline)] bg-[#0A0A0C] text-[#E8E4DC]"
+      >
+        {/* Top crimson accent rule */}
+        <div className="h-[2px] w-full shrink-0 bg-[#790005]" aria-hidden="true" />
+
+        {/* Corner reticle ticks */}
+        <span
+          className="pointer-events-none absolute left-0 top-[2px] h-2 w-2 border-l border-t border-[var(--border-reticle)]"
+          aria-hidden="true"
+        />
+        <span
+          className="pointer-events-none absolute right-0 top-[2px] h-2 w-2 border-r border-t border-[var(--border-reticle)]"
+          aria-hidden="true"
+        />
+
+        {/* Header */}
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-black/60 px-4 py-3 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3 text-[12px] uppercase tracking-[0.14em]">
+            <span className="shrink-0 text-[#E8E4DC]">
+              Dossier // {hunter.index} of {String(total).padStart(2, '0')}
+            </span>
+            <span className="hidden truncate border border-[var(--border-hairline)] bg-[#111114] px-2 py-0.5 text-[11px] text-[#8A8A8E] sm:inline">
+              {hunter.status}
+            </span>
+          </div>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close dossier"
+            className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-hairline)] bg-[#0A0A0C] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005] hover:bg-[#4A0404]/30"
+          >
+            <X size={15} strokeWidth={1.5} />
+          </button>
+        </header>
+
+        {/* Scrollable dossier content */}
+        <div
+          ref={bodyRef}
+          data-lenis-prevent
+          className="archive-scrollbar flex-1 overflow-y-auto overscroll-contain p-4 lg:p-6"
+        >
+          <div className="flex flex-col gap-5">
+            <MediaPlate
+              plateId={hunter.plateId}
+              title={hunter.name}
+              subtitle={hunter.arena}
+              aspectRatio="16/9"
+              tone={hunter.tone}
+            />
+
+            <div>
+              <p className="text-[12px] uppercase tracking-[0.16em] text-[var(--blood-text)]">
+                {hunter.classification}
+              </p>
+              <h2
+                id="dossier-drawer-title"
+                className="mt-1 font-[var(--font-display)] text-[1.75rem] uppercase tracking-[0.06em] text-[#E8E4DC] lg:text-[2.125rem]"
+                style={{ lineHeight: 1.08 }}
+              >
+                {hunter.name}
+              </h2>
+              <p className="mt-1 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E]">
+                {hunter.epithet}
+              </p>
+            </div>
+
+            {/* 2x2 hairline metadata grid */}
+            <dl className="grid grid-cols-2 border-l border-t border-[var(--border-hairline)] text-[12px]">
+              <div className="border-b border-r border-[var(--border-hairline)] bg-black/40 p-3">
+                <dt className="text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                  Area
+                </dt>
+                <dd className="mt-1 text-[#E8E4DC]">{hunter.arena}</dd>
+              </div>
+              <div className="border-b border-r border-[var(--border-hairline)] bg-black/40 p-3">
+                <dt className="text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                  Status
+                </dt>
+                <dd className="mt-1 text-[#E8E4DC]">{hunter.status}</dd>
+              </div>
+              <div className="border-b border-r border-[var(--border-hairline)] bg-black/40 p-3">
+                <dt className="text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                  Classification
+                </dt>
+                <dd className="mt-1 text-[#E8E4DC]">{hunter.classification}</dd>
+              </div>
+              <div className="border-b border-r border-[var(--border-hairline)] bg-black/40 p-3">
+                <dt className="text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                  Armament
+                </dt>
+                <dd className="mt-1 text-[#E8E4DC]">{hunter.signatureArmament}</dd>
+              </div>
+            </dl>
+
+            {/* Quote block */}
+            <blockquote className="border-l-2 border-[#790005] bg-[#111114]/70 py-3 pl-4 pr-3 font-[var(--font-display)] text-[1rem] leading-[1.45] text-[#E8E4DC]">
+              “{hunter.quote}”
+            </blockquote>
+
+            {/* Full archival lore */}
+            <div className="flex flex-col gap-3">
+              <p className="text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                Archival Record
+              </p>
+              {hunter.dossierLore.map((paragraph, idx) => (
+                <p
+                  key={`${hunter.id}-p-${idx}`}
+                  className="text-[13.5px] leading-[1.65] text-[#E8E4DC]/85 md:text-[14px]"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+
+            {/* Insight Note */}
+            <div className="border border-[var(--border-hairline)] bg-[#111114] p-3.5">
+              <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
+                Insight Note //
+              </p>
+              <p className="mt-1.5 text-[13px] leading-[1.65] text-[#8A8A8E]">
+                {hunter.insightNote}
+              </p>
+            </div>
+
+            {/* Weaknesses / Tactical Notes */}
+            <div>
+              <p className="mb-2 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                Field Observations
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {hunter.weaknesses.map((item) => (
+                  <li
+                    key={item}
+                    className="border border-[var(--border-hairline)] bg-black/60 px-2.5 py-1 text-[12px] uppercase tracking-[0.1em] text-[#E8E4DC]/85"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Sticky footer prev/next nav */}
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-black/85 p-3">
+          <button
+            type="button"
+            data-drawer-prev
+            onClick={() => onNavigate(prevHunter.id)}
+            className="flex min-w-0 items-center gap-2 border border-[var(--border-hairline)] bg-[#0A0A0C] px-3 py-2 text-[12px] uppercase tracking-[0.1em] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005]"
+          >
+            <ChevronLeft size={14} strokeWidth={1.5} className="shrink-0" />
+            <span className="truncate">{prevHunter.name}</span>
+          </button>
+
+          <span className="shrink-0 px-2 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E] tabular-nums">
+            {hunter.index} / {String(total).padStart(2, '0')}
+          </span>
+
+          <button
+            type="button"
+            data-drawer-next
+            onClick={() => onNavigate(nextHunter.id)}
+            className="flex min-w-0 items-center gap-2 border border-[var(--border-hairline)] bg-[#0A0A0C] px-3 py-2 text-[12px] uppercase tracking-[0.1em] text-[#E8E4DC] transition-colors duration-[250ms] hover:border-[#790005]"
+          >
+            <span className="truncate">{nextHunter.name}</span>
+            <ChevronRight size={14} strokeWidth={1.5} className="shrink-0" />
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}

@@ -1,33 +1,107 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { HUNTERS } from '../data/hunters';
+import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 export interface HunterMarqueeProps {
+  isPaused?: boolean;
   onSelectHunter?: (hunterId: string, triggerEl: HTMLButtonElement) => void;
 }
 
-export function HunterMarquee({ onSelectHunter }: HunterMarqueeProps) {
+export function HunterMarquee({ isPaused = false, onSelectHunter }: HunterMarqueeProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const hoverPausedRef = useRef(false);
+  const focusPausedRef = useRef(false);
+  const drawerPausedRef = useRef(isPaused);
+  const manualCooldownUntilRef = useRef(0);
+
+  useEffect(() => {
+    drawerPausedRef.current = isPaused;
+  }, [isPaused]);
+
+  // Section & card reveals
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('[data-reveal]', {
+        opacity: 0,
+        y: 24,
+        duration: DURATIONS.sm,
+        stagger: 0.08,
+        ease: EASES.circInOut,
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
+  // Gentle auto-drift ticker pausing on hover, focus, drawer open, reduced motion, or manual nav
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+
+    const drift = (_time: number, deltaTime: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      if (
+        document.hidden ||
+        hoverPausedRef.current ||
+        focusPausedRef.current ||
+        drawerPausedRef.current ||
+        Date.now() < manualCooldownUntilRef.current
+      ) {
+        return;
+      }
+
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      if (maxScroll <= 1) return;
+
+      const step = (deltaTime / 16.667) * 0.35;
+      if (track.scrollLeft + step >= maxScroll - 1) {
+        track.scrollLeft = 0;
+      } else {
+        track.scrollLeft += step;
+      }
+    };
+
+    gsap.ticker.add(drift);
+    return () => {
+      gsap.ticker.remove(drift);
+    };
+  }, []);
 
   const scrollTrack = (direction: 'prev' | 'next') => {
     const el = trackRef.current;
     if (!el) return;
+    manualCooldownUntilRef.current = Date.now() + 2500;
     const distance = Math.max(300, el.clientWidth * 0.65);
     el.scrollBy({
       left: direction === 'next' ? distance : -distance,
-      behavior: 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
   };
 
   return (
     <section
+      ref={sectionRef}
       id="hunters"
       className="relative bg-[#000000] py-16 lg:py-24"
     >
       <div className="shell-container">
         {/* Section header */}
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-4 md:flex-row md:items-end">
+        <div
+          data-reveal
+          className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-4 md:flex-row md:items-end"
+        >
           <div>
             <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#8A8A8E]">
               02 // Registry of the Night
@@ -65,10 +139,24 @@ export function HunterMarquee({ onSelectHunter }: HunterMarqueeProps) {
           </div>
         </div>
 
-        {/* Horizontal snap track */}
+        {/* Horizontal track (snap disabled while drifting smoothly; pauses on hover/focus/open) */}
         <div
           ref={trackRef}
-          className="archive-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4"
+          onMouseEnter={() => {
+            hoverPausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            hoverPausedRef.current = false;
+          }}
+          onFocus={() => {
+            focusPausedRef.current = true;
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              focusPausedRef.current = false;
+            }
+          }}
+          className="archive-scrollbar flex gap-3 overflow-x-auto pb-4"
           role="region"
           aria-label="Hunter and Boss archival cards"
         >
@@ -78,7 +166,8 @@ export function HunterMarquee({ onSelectHunter }: HunterMarqueeProps) {
               type="button"
               onClick={(event) => onSelectHunter?.(hunter.id, event.currentTarget)}
               data-hunter-card={hunter.id}
-              className="group flex w-[272px] shrink-0 snap-start flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] text-left transition-colors duration-[250ms] hover:border-[#790005] sm:w-[300px] lg:w-[316px]"
+              data-reveal
+              className="group flex w-[272px] shrink-0 flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] text-left transition-colors duration-[250ms] hover:border-[#790005] sm:w-[300px] lg:w-[316px]"
             >
               <div className="p-2 pb-0">
                 <MediaPlate

@@ -11,6 +11,7 @@ export interface HunterDossier {
   index: string;
   name: string;
   epithet: string;
+  status: string;
   classification: HunterClassification;
   arena: string;
   quote: string;
@@ -29,6 +30,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '01',
     name: 'Gehrman',
     epithet: 'The First Hunter',
+    status: 'Dream Bound',
     classification: 'Old Hunter',
     arena: "Hunter's Dream",
     quote: 'Tonight, Gehrman joins the hunt.',
@@ -51,6 +53,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '02',
     name: 'Lady Maria',
     epithet: 'Keeper of the Astral Clocktower',
+    status: 'Clocktower Vigil',
     classification: 'Old Hunter',
     arena: 'Astral Clocktower',
     quote: 'A corpse should be left well alone.',
@@ -73,6 +76,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '03',
     name: 'Father Gascoigne',
     epithet: 'Cleric of the Fallen Ward',
+    status: 'Beast-Taken',
     classification: 'Church Hunter',
     arena: 'Tomb of Oedon',
     quote: 'Beasts all over the shop... You’ll be one of them, sooner or later.',
@@ -95,6 +99,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '04',
     name: 'Ludwig',
     epithet: 'The Accursed & The Holy Blade',
+    status: 'Nightmare Bound',
     classification: 'Church Hunter',
     arena: 'Underground Corpse Pile',
     quote: 'Ah, you were at my side all along. My true mentor. My guiding moonlight.',
@@ -117,6 +122,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '05',
     name: 'Eileen',
     epithet: 'Hunter of Hunters',
+    status: 'Retired // Wounded',
     classification: 'Old Hunter',
     arena: 'Grand Cathedral',
     quote: 'A hoonter must hoont.',
@@ -139,6 +145,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '06',
     name: 'Plain Doll',
     epithet: 'Attendant of the Dream',
+    status: 'Dream Attendant',
     classification: 'Dream Keeper',
     arena: "Hunter's Dream",
     quote: 'May you find your worth in the waking world.',
@@ -161,6 +168,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '07',
     name: 'Vicar Amelia',
     epithet: 'Heir of the Grand Cathedral',
+    status: 'Transformed // Altar',
     classification: 'Church Hunter',
     arena: 'Grand Cathedral',
     quote: 'Our thirst for blood satiates us, soothes our fears. Seek the old blood.',
@@ -183,6 +191,7 @@ export const HUNTERS: readonly HunterDossier[] = [
     index: '08',
     name: 'Moon Presence',
     epithet: 'Paleblood Architect',
+    status: 'Active // Paleblood',
     classification: 'Kin / Great One',
     arena: "Hunter's Dream",
     quote: 'When the red moon hangs low, the line between man and beast is blurred.',

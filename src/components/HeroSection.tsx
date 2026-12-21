@@ -195,11 +195,13 @@ export function HeroSection() {
 
         {/* Bottom metadata bar */}
         <div className="grid grid-cols-2 items-end gap-3 border-t border-[var(--border-hairline)] pt-3 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E] lg:grid-cols-3">
-          <span>Idx // 00 — Prologue</span>
+          <span className="whitespace-nowrap">
+            Idx // 00<span className="hidden sm:inline"> — Prologue</span>
+          </span>
           <span className="hidden justify-center lg:flex">
             Seek Paleblood to Transcend
           </span>
-          <span className="text-right text-[#E8E4DC]/75">Scroll to Enter</span>
+          <span className="whitespace-nowrap text-right text-[#E8E4DC]/75">Scroll to Enter</span>
         </div>
       </div>
 

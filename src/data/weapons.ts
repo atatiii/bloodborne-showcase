@@ -37,7 +37,7 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     lore:
       'The emblem of early Yharnam hunts. Folded, its jagged edge carves deep serrated gashes through lunging beasts while preserving effortless speed for transform combos. Extended, the cleaver lengthens into a sweeping halberd-length hook suited to crowd control.',
     foldedForm: {
-      label: 'Folded Saw',
+      label: 'Saw',
       attackType: 'Serrated / Slash',
       reach: 'Close Quarter',
       notes: 'Fast R1 chains with +20% bonus against beast foes and instant transform attacks.',

@@ -1,15 +1,89 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TRICK_WEAPONS } from '../data/weapons';
+import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
 import { MediaPlate } from './MediaPlate';
 
 type WeaponForm = 'folded' | 'transformed';
 
 export function ArsenalSwitcher() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const formReadoutRef = useRef<HTMLDivElement | null>(null);
+  const hasMountedRef = useRef(false);
+  const prevWeaponRef = useRef(0);
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [form, setForm] = useState<WeaponForm>('folded');
 
   const activeWeapon = TRICK_WEAPONS[activeIndex];
   const activeForm = form === 'folded' ? activeWeapon.foldedForm : activeWeapon.transformedForm;
+
+  // Scroll-in reveal
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('[data-reveal]', {
+        opacity: 0,
+        y: 24,
+        duration: DURATIONS.sm,
+        stagger: 0.08,
+        ease: EASES.circInOut,
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
+  // Crisp custom1 (circ.inOut) transitions on weapon switch & form toggle
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      prevWeaponRef.current = activeIndex;
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      prevWeaponRef.current = activeIndex;
+      return;
+    }
+
+    const weaponChanged = prevWeaponRef.current !== activeIndex;
+    prevWeaponRef.current = activeIndex;
+
+    if (weaponChanged && panelRef.current) {
+      gsap.fromTo(
+        panelRef.current,
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: DURATIONS.sm,
+          ease: EASES.circInOut,
+          clearProps: 'transform,opacity',
+        }
+      );
+    } else if (!weaponChanged && formReadoutRef.current) {
+      gsap.fromTo(
+        formReadoutRef.current,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: DURATIONS.sm,
+          ease: EASES.circInOut,
+          clearProps: 'transform,opacity',
+        }
+      );
+    }
+  }, [activeIndex, form]);
 
   const handleSelectWeapon = (index: number) => {
     setActiveIndex(index);
@@ -18,11 +92,15 @@ export function ArsenalSwitcher() {
 
   return (
     <section
+      ref={sectionRef}
       id="arsenal"
       className="relative bg-[#000000] py-16 lg:py-24"
     >
       <div className="shell-container">
-        <div className="mb-8 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 md:flex-row md:items-end">
+        <div
+          data-reveal
+          className="mb-8 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 md:flex-row md:items-end"
+        >
           <div>
             <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#8A8A8E]">
               05 // Workshop Issue
@@ -41,6 +119,7 @@ export function ArsenalSwitcher() {
 
         {/* WAI-ARIA tablist */}
         <div
+          data-reveal
           role="tablist"
           aria-label="Starting trick weapons"
           className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
@@ -75,9 +154,11 @@ export function ArsenalSwitcher() {
 
         {/* Active weapon panel */}
         <div
+          ref={panelRef}
           id={`panel-${activeWeapon.id}`}
           role="tabpanel"
           aria-labelledby={`tab-${activeWeapon.id}`}
+          data-reveal
           className="grid grid-cols-1 gap-3 lg:grid-cols-12"
         >
           {/* Left 7 cols: MediaPlate + form switch */}
@@ -101,7 +182,7 @@ export function ArsenalSwitcher() {
                     : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:text-[#E8E4DC]'
                 }`}
               >
-                Folded — {activeWeapon.foldedForm.label}
+                Folded // {activeWeapon.foldedForm.label}
               </button>
               <button
                 type="button"
@@ -113,7 +194,7 @@ export function ArsenalSwitcher() {
                     : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:text-[#E8E4DC]'
                 }`}
               >
-                Transformed — {activeWeapon.transformedForm.label}
+                Transformed // {activeWeapon.transformedForm.label}
               </button>
             </div>
           </div>
@@ -121,7 +202,7 @@ export function ArsenalSwitcher() {
           {/* Right 5 cols: Spec ledger */}
           <div className="flex flex-col justify-between border border-[var(--border-hairline)] bg-[#0A0A0C] p-5 lg:col-span-5">
             <div>
-              <p className="text-[12px] uppercase tracking-[0.14em] text-[#790005]">
+              <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
                 {activeWeapon.category}
               </p>
               <h3 className="mt-1.5 font-[var(--font-display)] text-[1.75rem] uppercase tracking-[0.06em] text-[#E8E4DC]">
@@ -135,7 +216,10 @@ export function ArsenalSwitcher() {
               </p>
 
               {/* Active form readout */}
-              <div className="mt-5 border border-[var(--border-hairline)] bg-[#111114] p-3">
+              <div
+                ref={formReadoutRef}
+                className="mt-5 border border-[var(--border-hairline)] bg-[#111114] p-3"
+              >
                 <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.12em]">
                   <span className="text-[#E8E4DC]">{activeForm.label}</span>
                   <span className="text-[#8A8A8E]">{activeForm.reach}</span>

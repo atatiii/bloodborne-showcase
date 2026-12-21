@@ -1,11 +1,43 @@
+import { useEffect, useRef } from 'react';
+import { DURATIONS, EASES, gsap, prefersReducedMotion } from '../lib/motion';
+
 export function PullQuote() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('[data-reveal]', {
+        opacity: 0,
+        y: 24,
+        duration: DURATIONS.sm,
+        stagger: 0.08,
+        ease: EASES.circInOut,
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       aria-label="Archival quote"
       className="relative border-y border-[var(--border-hairline)] bg-[#0A0A0C]/60 py-16 lg:py-24"
     >
       <div className="shell-container">
-        <div className="relative mx-auto max-w-4xl border-x border-[var(--border-hairline)] px-6 py-8 text-center md:px-12 lg:py-12">
+        <div
+          data-reveal
+          className="relative mx-auto max-w-4xl border-x border-[var(--border-hairline)] px-6 py-8 text-center md:px-12 lg:py-12"
+        >
           {/* Corner reticle ticks */}
           <span
             className="pointer-events-none absolute -left-px -top-px h-2 w-2 border-l border-t border-[var(--border-reticle)]"
@@ -24,7 +56,7 @@ export function PullQuote() {
             aria-hidden="true"
           />
 
-          <p className="mb-4 text-[12px] uppercase tracking-[0.2em] text-[#790005]">
+          <p className="mb-4 text-[12px] uppercase tracking-[0.2em] text-[var(--blood-text)]">
             Byrgenwerth Adage
           </p>
 

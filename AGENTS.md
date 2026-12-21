@@ -18,7 +18,7 @@ Consult by path as needed (do not duplicate into `src/`):
 
 ## 3. Design Tokens (Gothic Brutalist Flat)
 - **Surfaces:** `--bg-void: #000000` (page), `--bg-obsidian: #0A0A0C` (raised panel/drawer), `--bg-slate: #111114` (inset/odometer tile), `--bg-tint: rgba(255, 255, 255, 0.02)`.
-- **Old Blood Accents:** `--blood-primary: #790005`, `--blood-deep: #4A0404`. **NEVER use sci-fi neon `#FF0000`.**
+- **Old Blood Accents:** `--blood-primary: #790005`, `--blood-deep: #4A0404`, `--blood-text: #C25B5F` (AA-legible small label tint derived from `#790005`). **NEVER use sci-fi neon `#FF0000`.**
 - **Ink:** `--ink-bone: #E8E4DC` (primary), `--ink-silver: #8A8A8E` (muted metadata/lore).
 - **Hairlines & Depth:** `--border-hairline: rgba(255, 255, 255, 0.10)`, `--border-reticle: rgba(232, 228, 220, 0.35)`, inset top rule `inset 0 1px 0 0 rgba(255, 255, 255, 0.10)`. Flat material: **`border-radius: 0px`** everywhere; no drop shadows or pills.
 - **Spacing & Grid:** `4px` base (`4, 8, 12, 16, 24, 32, 64`), `12px` outer margin & column gap, `96px` vertical section rhythm (`py-24` desktop / `py-16` mobile).
