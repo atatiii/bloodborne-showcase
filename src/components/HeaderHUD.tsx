@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { label: 'Metrics', href: '#metrics', id: 'metrics' },
   { label: 'Arsenal', href: '#arsenal', id: 'arsenal' },
   { label: 'Runes', href: '#runes', id: 'runes' },
+  { label: 'Map', href: '#map', id: 'map' },
 ] as const;
 
 export interface HeaderHUDProps {
@@ -134,7 +135,7 @@ export function HeaderHUD({
           className="flex h-[37px] items-center justify-between gap-1.5 lg:grid lg:h-[39px] lg:grid-cols-[1fr_auto_1fr] lg:gap-3"
         >
           {/* Left desktop links */}
-          <ul className="hidden items-center gap-2.5 lg:flex xl:gap-4">
+          <ul className="hidden items-center gap-2 lg:flex xl:gap-3 2xl:gap-4">
             {NAV_ITEMS.map((item) => {
               const isActive = activeSection === item.href;
               return (
@@ -142,7 +143,7 @@ export function HeaderHUD({
                   <a
                     href={item.href}
                     aria-current={isActive ? 'location' : undefined}
-                    className={`relative inline-flex items-center whitespace-nowrap py-1 text-[12px] uppercase tracking-[0.06em] transition-colors duration-[250ms] xl:tracking-[0.1em] ${
+                    className={`relative inline-flex items-center whitespace-nowrap py-1 text-[11.5px] uppercase tracking-[0.05em] transition-colors duration-[250ms] xl:text-[12px] xl:tracking-[0.08em] ${
                       isActive ? 'text-[#E8E4DC]' : 'text-[#8A8A8E] hover:text-[#E8E4DC]'
                     }`}
                   >

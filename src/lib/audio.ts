@@ -748,3 +748,45 @@ export function playCordSfx(collectedCount: number): void {
     osc.stop(now + spec.duration + 0.03);
   });
 }
+
+/**
+ * Subtle low stone/caliper detent tick when switching Yharnam elevation tiers.
+ */
+export function playElevationSfx(tierIndex: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const clampedIdx = Math.max(0, Math.min(5, tierIndex));
+  const baseFreq = 240 - clampedIdx * 25; // descends from 240Hz (high spire) to 115Hz (deep strata)
+
+  // Low stone resonance detent
+  const stone = ctx.createOscillator();
+  const stoneGain = ctx.createGain();
+  stone.type = 'triangle';
+  stone.frequency.setValueAtTime(baseFreq, now);
+  stone.frequency.exponentialRampToValueAtTime(Math.max(60, baseFreq * 0.72), now + 0.09);
+
+  stoneGain.gain.setValueAtTime(0.0001, now);
+  stoneGain.gain.linearRampToValueAtTime(0.044, now + 0.008);
+  stoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+
+  stone.connect(stoneGain);
+  stoneGain.connect(getMasterBus(ctx));
+  stone.start(now);
+  stone.stop(now + 0.11);
+
+  // Fine brass caliper tick
+  const tick = ctx.createOscillator();
+  const tickGain = ctx.createGain();
+  tick.type = 'sine';
+  tick.frequency.setValueAtTime(1600 - clampedIdx * 80, now);
+  tickGain.gain.setValueAtTime(0.0001, now);
+  tickGain.gain.linearRampToValueAtTime(0.018, now + 0.003);
+  tickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+  tick.connect(tickGain);
+  tickGain.connect(getMasterBus(ctx));
+  tick.start(now);
+  tick.stop(now + 0.035);
+}

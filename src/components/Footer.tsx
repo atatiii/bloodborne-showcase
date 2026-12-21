@@ -64,6 +64,11 @@ export function Footer({ allCordsFound, onOpenEpilogue }: FooterProps) {
                   Runes
                 </a>
               </li>
+              <li>
+                <a href="#map" className="transition-colors hover:text-[#E8E4DC]">
+                  Map
+                </a>
+              </li>
             </ul>
           </div>
 

@@ -39,6 +39,7 @@ import { LoreTimeline } from './components/LoreTimeline';
 import { OdometerStats } from './components/OdometerStats';
 import { ArsenalSwitcher } from './components/ArsenalSwitcher';
 import { CaryllRunesSection } from './components/CaryllRunesSection';
+import { ElevationMapSection } from './components/ElevationMapSection';
 import { DossierDrawer } from './components/DossierDrawer';
 import { PalebloodEpilogue } from './components/PalebloodEpilogue';
 import { Footer } from './components/Footer';
@@ -333,6 +334,11 @@ export function App() {
           onToggleEquip={handleToggleEquipRune}
           foundCords={foundCords}
           onCollectCord={handleCollectCord}
+        />
+        <ElevationMapSection
+          insight={insight}
+          sfxEnabled={sfxEnabled}
+          onSelectHunter={handleSelectHunter}
         />
       </main>
       <Footer
