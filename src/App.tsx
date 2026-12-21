@@ -3,13 +3,11 @@ import { HUNTERS } from './data/hunters';
 import {
   playDrawerSfx,
   playInsightSfx,
-  readStoredSfx,
   readStoredVolume,
   setVolume,
   startAudioSession,
   stopAudioSession,
   updateAudioInsight,
-  writeStoredSfx,
 } from './lib/audio';
 import {
   formatInsightCode,
@@ -35,7 +33,8 @@ export function App() {
   const triggerElRef = useRef<HTMLButtonElement | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
-  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => readStoredSfx());
+  // Always start opt-in per session so UI never claims Audio // ON while muted by autoplay policy
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(false);
   const [volume, setVolumeState] = useState<number>(() => readStoredVolume());
   const sfxEnabledRef = useRef<boolean>(sfxEnabled);
   const insightRef = useRef<InsightLevel>(insight);
@@ -47,7 +46,6 @@ export function App() {
 
   useEffect(() => {
     sfxEnabledRef.current = sfxEnabled;
-    writeStoredSfx(sfxEnabled);
   }, [sfxEnabled]);
 
   useEffect(() => {
