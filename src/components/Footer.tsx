@@ -84,7 +84,7 @@ export function Footer({ allCordsFound, onOpenEpilogue }: FooterProps) {
                   <span>Third Cord // Archive Sealed</span>
                 </button>
               )}
-              <span>Archival Tribute // v1.4</span>
+              <span>Archival Tribute // v1.5</span>
             </div>
           </div>
         </div>
