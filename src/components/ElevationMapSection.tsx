@@ -302,9 +302,9 @@ export function ElevationMapSection({
         </div>
 
         {/* 12-col archival grid */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
           {/* Left 7 cols: Interactive Victorian Cross-Section Diagram */}
-          <div data-reveal className="flex flex-col gap-2.5 lg:col-span-7">
+          <div data-reveal data-elevation-left-col className="flex flex-col gap-2.5 lg:col-span-7">
             <div
               className={`workshop-blueprint-grid relative overflow-hidden border bg-[#08080A] select-none transition-colors duration-[300ms] ${
                 isInsight99 ? 'border-[#790005]/65' : 'border-[var(--border-hairline)]'
@@ -378,13 +378,13 @@ export function ElevationMapSection({
                 <path
                   d="M78 216 H122 L134 260 L118 320 L132 414 H78 Z"
                   fill="url(#elv-rock-hatch)"
-                  stroke="rgba(232,228,220,0.12)"
+                  stroke="rgba(232,228,220,0.20)"
                   strokeWidth="0.7"
                 />
                 <path
                   d="M474 216 H430 L418 262 L434 326 L420 414 H474 Z"
                   fill="url(#elv-rock-hatch)"
-                  stroke="rgba(232,228,220,0.12)"
+                  stroke="rgba(232,228,220,0.20)"
                   strokeWidth="0.7"
                 />
 
@@ -436,7 +436,7 @@ export function ElevationMapSection({
                     y1={RULER_TOP}
                     x2={RULER_X}
                     y2={RULER_BOTTOM}
-                    stroke={isInsight99 ? 'rgba(194,91,95,0.4)' : 'rgba(232,228,220,0.24)'}
+                    stroke={isInsight99 ? 'rgba(194,91,95,0.48)' : 'rgba(232,228,220,0.34)'}
                     strokeWidth="0.85"
                   />
                   {RULER_MARKS.map((m) => {
@@ -454,8 +454,8 @@ export function ElevationMapSection({
                             sub && isInsight99
                               ? '#C25B5F'
                               : m === 0
-                                ? 'rgba(232,228,220,0.55)'
-                                : 'rgba(232,228,220,0.24)'
+                                ? 'rgba(232,228,220,0.65)'
+                                : 'rgba(232,228,220,0.34)'
                           }
                           strokeWidth={m === 0 ? '1' : '0.75'}
                         />
@@ -465,8 +465,8 @@ export function ElevationMapSection({
                           textAnchor="end"
                           fill={
                             sub && isInsight99
-                              ? 'rgba(194,91,95,0.85)'
-                              : 'rgba(138,138,142,0.82)'
+                              ? 'rgba(194,91,95,0.92)'
+                              : 'rgba(176,174,172,0.92)'
                           }
                           fontFamily="IBM Plex Mono, monospace"
                           fontSize="8.5"
@@ -500,24 +500,24 @@ export function ElevationMapSection({
                   const stroke = isSelected
                     ? isInsight99
                       ? '#E8E4DC'
-                      : 'rgba(232,228,220,0.86)'
+                      : 'rgba(232,228,220,0.88)'
                     : isSubterranean && isInsight99
-                      ? 'rgba(194,91,95,0.62)'
-                      : 'rgba(232,228,220,0.28)';
+                      ? 'rgba(194,91,95,0.70)'
+                      : 'rgba(232,228,220,0.38)';
 
                   const subStroke = isSelected
                     ? '#C25B5F'
                     : isSubterranean && isInsight99
-                      ? 'rgba(121,0,5,0.72)'
-                      : 'rgba(232,228,220,0.16)';
+                      ? 'rgba(121,0,5,0.80)'
+                      : 'rgba(232,228,220,0.25)';
 
                   const datumStroke = isSelected
                     ? isInsight99
                       ? '#C25B5F'
-                      : 'rgba(232,228,220,0.58)'
+                      : 'rgba(232,228,220,0.62)'
                     : isSubterranean && isInsight99
-                      ? 'rgba(121,0,5,0.62)'
-                      : 'rgba(255,255,255,0.08)';
+                      ? 'rgba(121,0,5,0.68)'
+                      : 'rgba(255,255,255,0.14)';
 
                   return (
                     <g
@@ -546,12 +546,12 @@ export function ElevationMapSection({
                         />
                       )}
 
-                      {/* Horizontal stratum datum line */}
+                      {/* Horizontal stratum datum line (stops cleanly at node cx="484") */}
                       <line
                         data-elevation-datum={tier.id}
                         x1={RULER_X + 6}
                         y1={y + 20}
-                        x2="546"
+                        x2="484"
                         y2={y + 20}
                         stroke={datumStroke}
                         strokeWidth={isSelected ? '1' : '0.7'}
@@ -653,7 +653,14 @@ export function ElevationMapSection({
                       </span>
                     </span>
                     <span className="mt-1 w-full truncate text-[11px] uppercase tracking-[0.06em] text-[#E8E4DC]">
-                      {tier.name}
+                      {tier.shortName ? (
+                        <>
+                          <span className="sm:hidden">{tier.shortName}</span>
+                          <span className="hidden sm:inline">{tier.name}</span>
+                        </>
+                      ) : (
+                        tier.name
+                      )}
                     </span>
                   </button>
                 );
@@ -665,9 +672,9 @@ export function ElevationMapSection({
           <div
             data-reveal
             data-elevation-panel={activeTier.id}
-            className="flex flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] p-5 lg:col-span-5"
+            className="flex flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] p-5 lg:col-span-5 lg:h-full"
           >
-            <div ref={panelBodyRef}>
+            <div ref={panelBodyRef} className="flex flex-1 flex-col">
               <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
                 {activeTier.code} // {activeTier.elevation}
               </p>
@@ -756,6 +763,15 @@ export function ElevationMapSection({
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Archival footer strip aligning desktop baseline cleanly */}
+              <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                <span>Survey Plate // PLT-ELV</span>
+                <span className="tabular-nums text-[#E8E4DC]/80">
+                  Stratum {String((activeIndex >= 0 ? activeIndex : 0) + 1).padStart(2, '0')} /{' '}
+                  {String(ELEVATION_TIERS.length).padStart(2, '0')}
+                </span>
               </div>
             </div>
           </div>

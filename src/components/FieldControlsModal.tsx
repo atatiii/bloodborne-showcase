@@ -161,37 +161,36 @@ export function FieldControlsModal({
         aria-hidden="true"
       />
 
-      {/* Centered archival index plate */}
+      {/* Centered archival index plate (pinned header/footer, scrollable middle body) */}
       <div
         ref={panelRef}
-        data-lenis-prevent
-        className={`archive-scrollbar relative z-[95] max-h-[90vh] w-full max-w-[680px] overflow-y-auto border bg-[#0A0A0C] text-[#E8E4DC] ${
+        className={`relative z-[95] flex max-h-[88dvh] w-full max-w-[680px] flex-col overflow-hidden border bg-[#0A0A0C] text-[#E8E4DC] ${
           isInsight99 ? 'border-[#790005]/70' : 'border-[var(--border-hairline)]'
         }`}
       >
         {/* Top crimson accent rule */}
-        <div className="h-[2px] w-full bg-[#790005]" aria-hidden="true" />
+        <div className="h-[2px] w-full shrink-0 bg-[#790005]" aria-hidden="true" />
 
         {/* Corner reticle ticks */}
         <span
-          className="pointer-events-none absolute left-0 top-[2px] h-2.5 w-2.5 border-l border-t border-[var(--border-reticle)]"
+          className="pointer-events-none absolute left-0 top-[2px] z-20 h-2.5 w-2.5 border-l border-t border-[var(--border-reticle)]"
           aria-hidden="true"
         />
         <span
-          className="pointer-events-none absolute right-0 top-[2px] h-2.5 w-2.5 border-r border-t border-[var(--border-reticle)]"
+          className="pointer-events-none absolute right-0 top-[2px] z-20 h-2.5 w-2.5 border-r border-t border-[var(--border-reticle)]"
           aria-hidden="true"
         />
         <span
-          className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 border-b border-l border-[var(--border-reticle)]"
+          className="pointer-events-none absolute bottom-0 left-0 z-20 h-2.5 w-2.5 border-b border-l border-[var(--border-reticle)]"
           aria-hidden="true"
         />
         <span
-          className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 border-b border-r border-[var(--border-reticle)]"
+          className="pointer-events-none absolute bottom-0 right-0 z-20 h-2.5 w-2.5 border-b border-r border-[var(--border-reticle)]"
           aria-hidden="true"
         />
 
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-black/70 px-5 py-3.5">
+        {/* Pinned Header */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-black/75 px-5 py-3.5">
           <div className="min-w-0">
             <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--blood-text)]">
               Field Manual // Index
@@ -216,8 +215,11 @@ export function FieldControlsModal({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 sm:p-6">
+        {/* Scrollable Middle Body */}
+        <div
+          data-lenis-prevent
+          className="archive-scrollbar flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6"
+        >
           <div className="grid grid-cols-1 border-l border-t border-[var(--border-hairline)] md:grid-cols-2">
             {/* Column 1: Keyboard & Interaction Bindings */}
             <div className="border-b border-r border-[var(--border-hairline)] bg-black/45 p-4">
@@ -260,15 +262,9 @@ export function FieldControlsModal({
 
           {/* Spoiler-free archival footnote */}
           <div className="mt-4 border-l-2 border-[#790005] bg-[#4A0404]/15 px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-[0.14em]">
-              <span className="text-[#C25B5F]">Archival Footnote // Sealed Threads</span>
-              <span
-                data-field-controls-cords
-                className="text-[#E8E4DC] tabular-nums"
-              >
-                SEALS RECOVERED // {foundStr} OF {totalStr}
-              </span>
-            </div>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#C25B5F]">
+              Archival Footnote // Sealed Threads
+            </p>
             <p className="mt-1.5 text-[12.5px] italic leading-[1.6] text-[#E8E4DC]/85">
               Three quiet seals surface across the folio only when Insight reaches 99. Those who
               recover all three unlock the closing Paleblood coda at the foot of the archive.
@@ -276,10 +272,14 @@ export function FieldControlsModal({
           </div>
         </div>
 
-        {/* Footer action */}
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-black/75 px-5 py-3">
-          <span className="text-[11px] uppercase tracking-[0.12em] text-[#8A8A8E]">
-            Press ? Anytime Outside Inputs
+        {/* Pinned Footer */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-black/80 px-5 py-3">
+          <span
+            data-field-controls-cords
+            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[#E8E4DC] tabular-nums"
+          >
+            <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[#C25B5F]" aria-hidden="true" />
+            <span>SEALS RECOVERED // {foundStr} OF {totalStr}</span>
           </span>
           <button
             type="button"

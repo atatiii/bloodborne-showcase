@@ -98,7 +98,7 @@ export function Footer({ allCordsFound, onOpenEpilogue, onOpenFieldControls }: F
               >
                 Field Controls // ?
               </button>
-              <span>Archival Tribute // v1.6</span>
+              <span>Archival Tribute // v1.6.1</span>
             </div>
           </div>
         </div>

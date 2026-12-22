@@ -10,6 +10,7 @@ export interface ElevationTier {
   id: ElevationTierId;
   code: string;
   name: string;
+  shortName?: string;
   elevation: string;
   meters: number;
   subtitle: string;
@@ -80,6 +81,7 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     id: 'byrgenwerth',
     code: 'STR-05',
     name: 'Byrgenwerth & Moonside Lake',
+    shortName: 'Byrgenwerth / Lake',
     elevation: 'ELV -64m',
     meters: -64,
     subtitle: 'Forbidden Woods Basin',
