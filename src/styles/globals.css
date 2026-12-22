@@ -324,6 +324,50 @@
   will-change: transform, opacity;
 }
 
+/* Hybrid Copperplate Elevation Map plates seamlessly blended onto obsidian */
+.elevation-copperplate-band {
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 52%, #000 54%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 54% at 50% 52%, #000 54%, transparent 100%);
+}
+
+.elevation-copperplate-img {
+  transition:
+    opacity 340ms var(--ease-circ-io),
+    filter 340ms var(--ease-circ-io);
+  will-change: opacity, filter;
+}
+
+.elevation-copperplate-img[data-band-state="idle"] {
+  opacity: 0.28;
+  filter: contrast(1.12) brightness(0.96);
+}
+
+.elevation-copperplate-img[data-band-state="hover"] {
+  opacity: 0.56;
+  filter: contrast(1.16) brightness(1.06);
+}
+
+.elevation-copperplate-img[data-band-state="active"] {
+  opacity: 1;
+  filter: contrast(1.22) brightness(1.18);
+}
+
+.elevation-copperplate-img[data-subterranean-99="true"][data-band-state="idle"] {
+  opacity: 0.34;
+  filter: sepia(0.55) hue-rotate(-38deg) saturate(1.42) contrast(1.18) brightness(0.96);
+}
+
+.elevation-copperplate-img[data-subterranean-99="true"][data-band-state="hover"] {
+  opacity: 0.6;
+  filter: sepia(0.55) hue-rotate(-38deg) saturate(1.52) contrast(1.22) brightness(1.06);
+}
+
+.elevation-copperplate-img[data-subterranean-99="true"][data-band-state="active"] {
+  opacity: 1;
+  filter: sepia(0.52) hue-rotate(-38deg) saturate(1.55) contrast(1.25) brightness(1.18);
+}
+
 /* Archival sharp-edge master volume slider */
 .archival-volume-slider {
   -webkit-appearance: none;

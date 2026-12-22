@@ -12,174 +12,24 @@ export interface ElevationMapSectionProps {
   onSelectHunter: (hunterId: string, triggerEl: HTMLButtonElement) => void;
 }
 
+const STAGE_W = 560;
+const STAGE_H = 488;
 const RULER_X = 58;
-const RULER_TOP = 42;
-const RULER_BOTTOM = 398;
+const RULER_TOP = 44;
+const RULER_BOTTOM = 446;
 const RULER_MARKS = [150, 100, 50, 0, -50, -100, -150, -200] as const;
 
 const TIER_Y: Record<ElevationTierId, number> = {
-  'astral-clocktower': 66,
-  'grand-cathedral': 128,
-  'central-yharnam': 190,
-  'old-yharnam': 252,
-  byrgenwerth: 314,
-  'chalice-labyrinths': 376,
+  'astral-clocktower': 70,
+  'grand-cathedral': 142,
+  'central-yharnam': 214,
+  'old-yharnam': 286,
+  byrgenwerth: 358,
+  'chalice-labyrinths': 430,
 };
 
 function meterToY(meters: number): number {
   return RULER_TOP + ((150 - meters) / 350) * (RULER_BOTTOM - RULER_TOP);
-}
-
-function renderTierSilhouette(id: ElevationTierId, y: number, stroke: string, subStroke: string) {
-  switch (id) {
-    case 'astral-clocktower':
-      return (
-        <g pointerEvents="none">
-          {/* Tall pointed clocktower spire & dial */}
-          <path
-            d={`M238 ${y + 20} V${y - 4} L276 ${y - 24} L314 ${y - 4} V${y + 20} Z`}
-            stroke={stroke}
-            strokeWidth="1"
-          />
-          <line x1="276" y1={y - 30} x2="276" y2={y - 24} stroke={subStroke} strokeWidth="0.9" />
-          <circle cx="276" cy={y + 4} r="10" stroke={stroke} strokeWidth="0.9" />
-          <line x1="276" y1={y + 4} x2="276" y2={y - 3} stroke={subStroke} strokeWidth="0.85" />
-          <line x1="276" y1={y + 4} x2="282" y2={y + 7} stroke={subStroke} strokeWidth="0.85" />
-          {/* Flanking narrow lancet wings */}
-          <path d={`M206 ${y + 20} V${y + 4} H238`} stroke={subStroke} strokeWidth="0.8" />
-          <path d={`M314 ${y + 4} H346 V${y + 20}`} stroke={subStroke} strokeWidth="0.8" />
-          <line x1="178" y1={y + 20} x2="374" y2={y + 20} stroke={subStroke} strokeWidth="0.7" />
-        </g>
-      );
-
-    case 'grand-cathedral':
-      return (
-        <g pointerEvents="none">
-          {/* Twin bell towers + central gable nave */}
-          <path
-            d={`M184 ${y + 20} V${y - 12} L196 ${y - 26} L208 ${y - 12} V${y + 20}`}
-            stroke={stroke}
-            strokeWidth="0.95"
-          />
-          <path
-            d={`M344 ${y + 20} V${y - 12} L356 ${y - 26} L368 ${y - 12} V${y + 20}`}
-            stroke={stroke}
-            strokeWidth="0.95"
-          />
-          <path
-            d={`M208 ${y + 20} V${y - 6} L276 ${y - 22} L344 ${y - 6} V${y + 20} Z`}
-            stroke={stroke}
-            strokeWidth="1"
-          />
-          {/* Central rose window & flying buttresses */}
-          <circle cx="276" cy={y + 2} r="7.5" stroke={subStroke} strokeWidth="0.85" />
-          <path d={`M246 ${y + 20} V${y + 8} Q246 ${y + 2} 252 ${y + 2}`} stroke={subStroke} strokeWidth="0.7" />
-          <path d={`M306 ${y + 20} V${y + 8} Q306 ${y + 2} 300 ${y + 2}`} stroke={subStroke} strokeWidth="0.7" />
-          <line x1="164" y1={y + 20} x2="388" y2={y + 20} stroke={subStroke} strokeWidth="0.75" />
-        </g>
-      );
-
-    case 'central-yharnam':
-      return (
-        <g pointerEvents="none">
-          {/* Great Bridge multi-arch aqueduct */}
-          <line x1="146" y1={y - 6} x2="406" y2={y - 6} stroke={stroke} strokeWidth="1.05" />
-          <line x1="146" y1={y - 1} x2="406" y2={y - 1} stroke={subStroke} strokeWidth="0.7" />
-          {[168, 212, 256, 300, 344].map((ax) => (
-            <path
-              key={ax}
-              d={`M${ax} ${y + 20} V${y + 8} Q${ax + 16} ${y - 2} ${ax + 32} ${y + 8} V${y + 20}`}
-              stroke={stroke}
-              strokeWidth="0.85"
-            />
-          ))}
-          {/* Street lamp axes */}
-          {[184, 276, 368].map((lx) => (
-            <g key={lx}>
-              <line x1={lx} y1={y - 6} x2={lx} y2={y - 19} stroke={subStroke} strokeWidth="0.75" />
-              <circle cx={lx} cy={y - 20} r="1.6" stroke={stroke} strokeWidth="0.75" />
-            </g>
-          ))}
-        </g>
-      );
-
-    case 'old-yharnam':
-      return (
-        <g pointerEvents="none">
-          {/* Sunken ruined rooftops & sealed valley gate */}
-          <path
-            d={`M156 ${y + 20} V${y + 2} L182 ${y - 12} L204 ${y + 4} V${y + 20}`}
-            stroke={subStroke}
-            strokeWidth="0.85"
-          />
-          <path
-            d={`M222 ${y + 20} V${y - 6} L236 ${y - 22} L250 ${y - 6} V${y + 20}`}
-            stroke={stroke}
-            strokeWidth="0.95"
-          />
-          <path
-            d={`M264 ${y + 20} V${y + 4} H304 V${y + 20}`}
-            stroke={stroke}
-            strokeWidth="0.9"
-          />
-          {/* Quarantine bars */}
-          {[272, 280, 288, 296].map((bx) => (
-            <line key={bx} x1={bx} y1={y + 4} x2={bx} y2={y + 20} stroke={subStroke} strokeWidth="0.7" />
-          ))}
-          <path
-            d={`M322 ${y + 20} V${y + 2} L354 ${y - 10} L384 ${y + 4} V${y + 20}`}
-            stroke={subStroke}
-            strokeWidth="0.85"
-          />
-          <line x1="146" y1={y + 20} x2="406" y2={y + 20} stroke={subStroke} strokeWidth="0.75" />
-        </g>
-      );
-
-    case 'byrgenwerth':
-      return (
-        <g pointerEvents="none">
-          {/* Lakeside observatory dome & cantilevered balcony */}
-          <path
-            d={`M232 ${y + 2} V${y - 12} Q262 ${y - 28} 292 ${y - 12} V${y + 2}`}
-            stroke={stroke}
-            strokeWidth="0.95"
-          />
-          <path d={`M198 ${y + 2} H346`} stroke={stroke} strokeWidth="1" />
-          <line x1="336" y1={y + 2} x2="336" y2={y + 14} stroke={subStroke} strokeWidth="0.8" />
-          <line x1="232" y1={y + 2} x2="232" y2={y + 14} stroke={subStroke} strokeWidth="0.8" />
-          {/* Moonside Lake horizon & calm ripple lines */}
-          <line x1="146" y1={y + 14} x2="406" y2={y + 14} stroke={stroke} strokeWidth="0.9" />
-          <line x1="176" y1={y + 19} x2="254" y2={y + 19} stroke={subStroke} strokeWidth="0.65" strokeDasharray="6 4" />
-          <line x1="286" y1={y + 19} x2="386" y2={y + 19} stroke={subStroke} strokeWidth="0.65" strokeDasharray="8 5" />
-        </g>
-      );
-
-    case 'chalice-labyrinths':
-      return (
-        <g pointerEvents="none">
-          {/* Subterranean Pthumerian vaulted catacombs */}
-          <path
-            d={`M156 ${y + 18} V${y - 4} Q188 ${y - 20} 220 ${y - 4} V${y + 18}`}
-            stroke={stroke}
-            strokeWidth="0.9"
-          />
-          <path
-            d={`M236 ${y + 18} V${y - 8} Q276 ${y - 24} 316 ${y - 8} V${y + 18}`}
-            stroke={stroke}
-            strokeWidth="1"
-          />
-          <path
-            d={`M332 ${y + 18} V${y - 4} Q364 ${y - 20} 396 ${y - 4} V${y + 18}`}
-            stroke={stroke}
-            strokeWidth="0.9"
-          />
-          {/* Deep sarcophagus / chalice altar marker */}
-          <rect x="266" y={y + 6} width="20" height="12" stroke={subStroke} strokeWidth="0.8" />
-          <line x1="276" y1={y - 2} x2="276" y2={y + 6} stroke={stroke} strokeWidth="0.8" />
-          <line x1="146" y1={y + 18} x2="406" y2={y + 18} stroke={subStroke} strokeWidth="0.8" />
-        </g>
-      );
-  }
 }
 
 export function ElevationMapSection({
@@ -192,6 +42,7 @@ export function ElevationMapSection({
   const hasMountedRef = useRef(false);
 
   const [activeId, setActiveId] = useState<ElevationTierId>(ELEVATION_TIERS[0].id);
+  const [hoveredId, setHoveredId] = useState<ElevationTierId | null>(null);
 
   const activeIndex = ELEVATION_TIERS.findIndex((t) => t.id === activeId);
   const activeTier: ElevationTier = ELEVATION_TIERS[activeIndex >= 0 ? activeIndex : 0];
@@ -303,34 +154,35 @@ export function ElevationMapSection({
 
         {/* 12-col archival grid */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
-          {/* Left 7 cols: Interactive Victorian Cross-Section Diagram */}
+          {/* Left 7 cols: Hybrid Copperplate Elevation Stack + 1px Telemetry HUD */}
           <div data-reveal data-elevation-left-col className="flex flex-col gap-2.5 lg:col-span-7">
             <div
               className={`workshop-blueprint-grid relative overflow-hidden border bg-[#08080A] select-none transition-colors duration-[300ms] ${
                 isInsight99 ? 'border-[#790005]/65' : 'border-[var(--border-hairline)]'
               }`}
+              style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}
             >
               {/* 4px corner reticle ticks */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0 z-20 h-2 w-2 border-l border-t border-[var(--border-reticle)]"
+                className="pointer-events-none absolute left-0 top-0 z-30 h-2 w-2 border-l border-t border-[var(--border-reticle)]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 z-20 h-2 w-2 border-r border-t border-[var(--border-reticle)]"
+                className="pointer-events-none absolute right-0 top-0 z-30 h-2 w-2 border-r border-t border-[var(--border-reticle)]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 z-20 h-2 w-2 border-b border-l border-[var(--border-reticle)]"
+                className="pointer-events-none absolute bottom-0 left-0 z-30 h-2 w-2 border-b border-l border-[var(--border-reticle)]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-0 z-20 h-2 w-2 border-b border-r border-[var(--border-reticle)]"
+                className="pointer-events-none absolute bottom-0 right-0 z-30 h-2 w-2 border-b border-r border-[var(--border-reticle)]"
               />
 
               {/* Crisp HTML top corner overlays */}
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-2.5 text-[10px] uppercase tracking-[0.12em] sm:p-3 sm:text-[11px]">
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap bg-black/65 px-1.5 py-0.5 text-[#E8E4DC]/85 backdrop-blur-[2px]">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 p-2.5 text-[10px] uppercase tracking-[0.12em] sm:p-3 sm:text-[11px]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap bg-black/70 px-1.5 py-0.5 text-[#E8E4DC]/85 backdrop-blur-[2px]">
                   <span
                     aria-hidden="true"
                     className={`inline-block h-1.5 w-1.5 shrink-0 ${
@@ -343,7 +195,7 @@ export function ElevationMapSection({
                   </span>
                 </span>
                 <span
-                  className={`whitespace-nowrap bg-black/65 px-1.5 py-0.5 backdrop-blur-[2px] ${
+                  className={`whitespace-nowrap bg-black/70 px-1.5 py-0.5 backdrop-blur-[2px] ${
                     isInsight99 ? 'text-[#C25B5F]' : 'text-[#8A8A8E]'
                   }`}
                 >
@@ -351,16 +203,65 @@ export function ElevationMapSection({
                 </span>
               </div>
 
-              {/* Architectural Elevation Cross-Section SVG */}
+              {/* Layer 1: 6 Stacked Copperplate .webp Plates (no z-index stacking context so mix-blend-screen blends directly onto the drafting grid) */}
+              <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                {ELEVATION_TIERS.map((tier) => {
+                  const y = TIER_Y[tier.id];
+                  const isSelected = tier.id === activeId;
+                  const isHovered = tier.id === hoveredId && !isSelected;
+                  const bandState = isSelected ? 'active' : isHovered ? 'hover' : 'idle';
+                  const isSub99 = isInsight99 && tier.meters < 0;
+                  const bandTopPx = tier.id === 'chalice-labyrinths' ? y - 68 : tier.id === 'astral-clocktower' ? y - 48 : y - 58;
+                  const bandHeightPx = tier.id === 'astral-clocktower' ? 108 : 116;
+
+                  return (
+                    <div
+                      key={tier.id}
+                      className="elevation-copperplate-band pointer-events-none absolute"
+                      style={{
+                        left: '8%',
+                        width: '82%',
+                        top: `${(bandTopPx / STAGE_H) * 100}%`,
+                        height: `${(bandHeightPx / STAGE_H) * 100}%`,
+                      }}
+                    >
+                      <img
+                        src={tier.image}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        width={900}
+                        height={386}
+                        data-elevation-plate={tier.id}
+                        data-band-state={bandState}
+                        data-subterranean-99={isSub99 ? 'true' : 'false'}
+                        style={{ objectPosition: tier.imagePosition ?? '50% 50%' }}
+                        className="elevation-copperplate-img h-full w-full object-contain"
+                      />
+                      {isSub99 && (
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            backgroundImage:
+                              'radial-gradient(ellipse 60% 55% at 50% 55%, rgba(121, 0, 5, 0.22) 0%, rgba(74, 4, 4, 0.08) 58%, rgba(0, 0, 0, 0) 100%)',
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Layer 2 (z-10): Crisp 1px SVG Telemetry HUD layered above copperplate engravings */}
               <svg
                 data-elevation-svg
                 data-insight-99={isInsight99 ? 'true' : 'false'}
-                viewBox="0 0 560 440"
+                viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
                 preserveAspectRatio="xMidYMid meet"
                 fill="none"
                 role="img"
-                aria-label="Interactive vertical cross-section elevation survey of Yharnam spanning from Astral Clocktower (+142m) down to Chalice Labyrinths (-190m)."
-                className="block h-auto w-full pt-6 pb-2"
+                aria-label="Interactive hybrid copperplate elevation survey of Yharnam spanning from Astral Clocktower (+142m) down to Chalice Labyrinths (-190m)."
+                className="absolute inset-0 z-10 block h-full w-full"
               >
                 <defs>
                   <pattern
@@ -374,55 +275,55 @@ export function ElevationMapSection({
                   </pattern>
                 </defs>
 
-                {/* Flanking cliff/bedrock strata silhouettes */}
+                {/* Flanking subtle bedrock cross-hatch rails for subterranean strata */}
                 <path
-                  d="M78 216 H122 L134 260 L118 320 L132 414 H78 Z"
+                  d="M72 246 H102 L110 296 L96 364 L108 462 H72 Z"
                   fill="url(#elv-rock-hatch)"
-                  stroke="rgba(232,228,220,0.20)"
-                  strokeWidth="0.7"
+                  stroke="rgba(232,228,220,0.18)"
+                  strokeWidth="0.65"
                 />
                 <path
-                  d="M474 216 H430 L418 262 L434 326 L420 414 H474 Z"
+                  d="M476 246 H448 L440 296 L454 364 L442 462 H476 Z"
                   fill="url(#elv-rock-hatch)"
-                  stroke="rgba(232,228,220,0.20)"
-                  strokeWidth="0.7"
+                  stroke="rgba(232,228,220,0.18)"
+                  strokeWidth="0.65"
                 />
 
-                {/* Central survey plumb axis */}
+                {/* Central vertical survey plumb axis */}
                 <line
-                  x1="276"
-                  y1="32"
-                  x2="276"
-                  y2="412"
+                  x1="274"
+                  y1="34"
+                  x2="274"
+                  y2="462"
                   stroke={isInsight99 ? 'rgba(194,91,95,0.22)' : 'rgba(232,228,220,0.07)'}
                   strokeWidth="0.7"
                   strokeDasharray="3 5"
                 />
 
-                {/* Insight 99 occult depth rings around Moonside Lake / Pthumerian abyss */}
+                {/* Insight 99 occult concentric depth rings above lower plates */}
                 {isInsight99 && (
                   <g data-elevation-occult pointerEvents="none">
                     <circle
-                      cx="276"
-                      cy="345"
-                      r="84"
-                      stroke="rgba(121,0,5,0.42)"
-                      strokeWidth="0.8"
+                      cx="274"
+                      cy="386"
+                      r="94"
+                      stroke="rgba(121,0,5,0.5)"
+                      strokeWidth="0.85"
                       strokeDasharray="3 6"
                     />
                     <circle
-                      cx="276"
-                      cy="345"
-                      r="56"
-                      stroke="rgba(194,91,95,0.34)"
+                      cx="274"
+                      cy="386"
+                      r="62"
+                      stroke="rgba(194,91,95,0.42)"
                       strokeWidth="0.75"
                     />
                     <ellipse
-                      cx="276"
-                      cy="314"
-                      rx="148"
-                      ry="20"
-                      stroke="rgba(194,91,95,0.26)"
+                      cx="274"
+                      cy="358"
+                      rx="156"
+                      ry="22"
+                      stroke="rgba(194,91,95,0.32)"
                       strokeWidth="0.7"
                       strokeDasharray="4 4"
                     />
@@ -479,45 +380,33 @@ export function ElevationMapSection({
                 </g>
 
                 {/* 0m Ground Plane datum */}
-                <g aria-hidden="true">
-                  <line
-                    x1={RULER_X + 6}
-                    y1={seaLevelY}
-                    x2="482"
-                    y2={seaLevelY}
-                    stroke={isInsight99 ? 'rgba(121,0,5,0.36)' : 'rgba(232,228,220,0.14)'}
-                    strokeWidth="0.7"
-                    strokeDasharray="2 4"
-                  />
-                </g>
+                <line
+                  x1={RULER_X + 6}
+                  y1={seaLevelY}
+                  x2="484"
+                  y2={seaLevelY}
+                  stroke={isInsight99 ? 'rgba(121,0,5,0.36)' : 'rgba(232,228,220,0.14)'}
+                  strokeWidth="0.7"
+                  strokeDasharray="2 4"
+                  aria-hidden="true"
+                />
 
-                {/* 6 Interactive Elevation Tiers */}
+                {/* 6 Interactive Stratum Telemetry Nodes & Hit Targets */}
                 {ELEVATION_TIERS.map((tier, idx) => {
                   const y = TIER_Y[tier.id];
                   const isSelected = tier.id === activeId;
+                  const isHovered = tier.id === hoveredId && !isSelected;
                   const isSubterranean = tier.meters < 0;
-
-                  const stroke = isSelected
-                    ? isInsight99
-                      ? '#E8E4DC'
-                      : 'rgba(232,228,220,0.88)'
-                    : isSubterranean && isInsight99
-                      ? 'rgba(194,91,95,0.70)'
-                      : 'rgba(232,228,220,0.38)';
-
-                  const subStroke = isSelected
-                    ? '#C25B5F'
-                    : isSubterranean && isInsight99
-                      ? 'rgba(121,0,5,0.80)'
-                      : 'rgba(232,228,220,0.25)';
 
                   const datumStroke = isSelected
                     ? isInsight99
                       ? '#C25B5F'
-                      : 'rgba(232,228,220,0.62)'
-                    : isSubterranean && isInsight99
-                      ? 'rgba(121,0,5,0.68)'
-                      : 'rgba(255,255,255,0.14)';
+                      : 'rgba(232,228,220,0.72)'
+                    : isHovered
+                      ? 'rgba(232,228,220,0.38)'
+                      : isSubterranean && isInsight99
+                        ? 'rgba(121,0,5,0.68)'
+                        : 'rgba(255,255,255,0.14)';
 
                   return (
                     <g
@@ -529,72 +418,68 @@ export function ElevationMapSection({
                       aria-pressed={isSelected}
                       aria-label={`${tier.name}, ${tier.elevation}`}
                       onClick={() => handleSelectTier(tier.id, idx)}
+                      onMouseEnter={() => setHoveredId(tier.id)}
+                      onMouseLeave={() => setHoveredId((prev) => (prev === tier.id ? null : prev))}
+                      onFocus={() => setHoveredId(tier.id)}
+                      onBlur={() => setHoveredId((prev) => (prev === tier.id ? null : prev))}
                       onKeyDown={(e) => handleSvgNodeKeyDown(e, tier.id, idx)}
                       className="cursor-pointer focus:outline-none"
                     >
                       {/* Invisible full-row hit target */}
-                      <rect x={RULER_X + 6} y={y - 29} width="490" height="58" fill="transparent" />
+                      <rect x={RULER_X + 6} y={y - 34} width="494" height="68" fill="transparent" />
 
-                      {/* Active subtle highlight wash */}
-                      {isSelected && (
-                        <rect
-                          x={RULER_X + 6}
-                          y={y - 28}
-                          width="486"
-                          height="56"
-                          fill={isInsight99 ? 'rgba(74,4,4,0.22)' : 'rgba(232,228,220,0.035)'}
-                        />
-                      )}
-
-                      {/* Horizontal stratum datum line (stops cleanly at node cx="484") */}
+                      {/* Flush horizontal stratum datum line (stops cleanly at node cx="484") */}
                       <line
                         data-elevation-datum={tier.id}
                         x1={RULER_X + 6}
-                        y1={y + 20}
+                        y1={y + 24}
                         x2="484"
-                        y2={y + 20}
+                        y2={y + 24}
                         stroke={datumStroke}
                         strokeWidth={isSelected ? '1' : '0.7'}
                         strokeDasharray={isSelected ? undefined : '3 5'}
                       />
 
-                      {/* Active corner reticle brackets framing silhouette */}
+                      {/* Active corner reticle brackets framing illuminated copperplate band */}
                       {isSelected && (
-                        <g pointerEvents="none" stroke={isInsight99 ? '#C25B5F' : 'rgba(232,228,220,0.55)'} strokeWidth="0.9">
-                          <path d={`M122 ${y - 18} V${y - 26} H132`} />
-                          <path d={`M430 ${y - 18} V${y - 26} H420`} />
-                          <path d={`M122 ${y + 14} V${y + 22} H132`} />
-                          <path d={`M430 ${y + 14} V${y + 22} H420`} />
+                        <g
+                          pointerEvents="none"
+                          stroke={isInsight99 ? '#C25B5F' : 'rgba(232,228,220,0.68)'}
+                          strokeWidth="1"
+                        >
+                          <path d={`M104 ${y - 22} V${y - 32} H116`} />
+                          <path d={`M444 ${y - 22} V${y - 32} H432`} />
+                          <path d={`M104 ${y + 18} V${y + 28} H116`} />
+                          <path d={`M444 ${y + 18} V${y + 28} H432`} />
                         </g>
                       )}
-
-                      {/* Architectural silhouette */}
-                      {renderTierSilhouette(tier.id, y, stroke, subStroke)}
 
                       {/* Right-side elevation marker node & tag */}
                       <circle
                         cx="484"
-                        cy={y + 20}
-                        r={isSelected ? '4' : '2.6'}
+                        cy={y + 24}
+                        r={isSelected ? '4.2' : '2.8'}
                         fill={isSelected ? '#790005' : '#08080A'}
                         stroke={
                           isSelected
                             ? '#E8E4DC'
-                            : isSubterranean && isInsight99
-                              ? '#C25B5F'
-                              : 'rgba(232,228,220,0.42)'
+                            : isHovered
+                              ? 'rgba(232,228,220,0.75)'
+                              : isSubterranean && isInsight99
+                                ? '#C25B5F'
+                                : 'rgba(232,228,220,0.48)'
                         }
-                        strokeWidth="0.9"
+                        strokeWidth="0.95"
                       />
                       <text
                         x="496"
-                        y={y + 8}
+                        y={y + 12}
                         fill={
                           isSelected
                             ? '#C25B5F'
                             : isSubterranean && isInsight99
-                              ? 'rgba(194,91,95,0.8)'
-                              : 'rgba(138,138,142,0.75)'
+                              ? 'rgba(194,91,95,0.88)'
+                              : 'rgba(176,174,172,0.82)'
                         }
                         fontFamily="IBM Plex Mono, monospace"
                         fontSize="7.5"
@@ -604,13 +489,13 @@ export function ElevationMapSection({
                       </text>
                       <text
                         x="496"
-                        y={y + 22}
+                        y={y + 26}
                         fill={
                           isSelected
                             ? '#E8E4DC'
                             : isSubterranean && isInsight99
-                              ? 'rgba(232,228,220,0.72)'
-                              : 'rgba(232,228,220,0.52)'
+                              ? 'rgba(232,228,220,0.82)'
+                              : 'rgba(232,228,220,0.62)'
                         }
                         fontFamily="IBM Plex Mono, monospace"
                         fontSize="9"
@@ -638,6 +523,8 @@ export function ElevationMapSection({
                     data-elevation-btn={tier.id}
                     aria-pressed={isSelected}
                     onClick={() => handleSelectTier(tier.id, idx)}
+                    onMouseEnter={() => setHoveredId(tier.id)}
+                    onMouseLeave={() => setHoveredId((prev) => (prev === tier.id ? null : prev))}
                     className={`flex min-w-0 flex-col items-start overflow-hidden border px-3 py-2 text-left transition-colors duration-[250ms] ${
                       isSelected
                         ? 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC]'

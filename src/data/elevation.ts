@@ -18,6 +18,8 @@ export interface ElevationTier {
   surveyNote: string;
   insight99Note: string;
   linkedHunterIds: readonly string[];
+  image: string;
+  imagePosition?: string;
 }
 
 export const ELEVATION_TIERS: readonly ElevationTier[] = [
@@ -34,6 +36,8 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     insight99Note:
       'The clockface is not a timepiece but a brass iris aimed sideways across the dream, pinning a drowned hamlet to the sky above the research beds.',
     linkedHunterIds: ['lady-maria'],
+    image: '/images/elevation/str-01-clocktower.webp',
+    imagePosition: '50% 48%',
   },
   {
     id: 'grand-cathedral',
@@ -48,6 +52,8 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     insight99Note:
       'Beneath the vaulted ribs and candle smoke, lesser unseen sentinels cling effortlessly to the buttresses—patiently watching pilgrims climb toward the skull.',
     linkedHunterIds: ['vicar-amelia', 'eileen'],
+    image: '/images/elevation/str-02-cathedral.webp',
+    imagePosition: '50% 50%',
   },
   {
     id: 'central-yharnam',
@@ -62,6 +68,8 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     insight99Note:
       'Every sewer grate and locked shutter mirrors the cathedral bells overhead; the lower aqueduct simply drains what the upper ward refuses to name.',
     linkedHunterIds: ['father-gascoigne'],
+    image: '/images/elevation/str-03-bridge.webp',
+    imagePosition: '50% 64%',
   },
   {
     id: 'old-yharnam',
@@ -76,6 +84,8 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     insight99Note:
       'Down in the charred basin where the first workshop once drew breath, the smoke never truly rose—it settled downward to preserve the shape of the old hunt.',
     linkedHunterIds: ['gehrman'],
+    image: '/images/elevation/str-04-old-yharnam.webp',
+    imagePosition: '50% 58%',
   },
   {
     id: 'byrgenwerth',
@@ -91,6 +101,8 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     insight99Note:
       'The lake surface holds no true depth below it—only an inverted mirror where the sky sinks under stone and Paleblood silence begins to breathe.',
     linkedHunterIds: ['moon-presence', 'plain-doll'],
+    image: '/images/elevation/str-05-byrgenwerth.webp',
+    imagePosition: '50% 56%',
   },
   {
     id: 'chalice-labyrinths',
@@ -105,5 +117,7 @@ export const ELEVATION_TIERS: readonly ElevationTier[] = [
     insight99Note:
       'Depth does not measure distance downward here. Below one hundred and ninety meters, the ceiling vaults curve into older skies that never knew the sun.',
     linkedHunterIds: ['ludwig', 'moon-presence'],
+    image: '/images/elevation/str-06-chalice.webp',
+    imagePosition: '50% 72%',
   },
 ] as const;
