@@ -113,6 +113,16 @@ export function ArsenalSwitcher({
     setForm('folded');
   };
 
+  const handleToggleForm = () => {
+    setForm((prev) => {
+      const next: WeaponForm = prev === 'folded' ? 'transformed' : 'folded';
+      if (sfxEnabled) {
+        playTransformSfx(next);
+      }
+      return next;
+    });
+  };
+
   // Track section visibility and allow L key (L1 transform) while in/focused on Arsenal
   useEffect(() => {
     const section = sectionRef.current;
@@ -247,6 +257,9 @@ export function ArsenalSwitcher({
               plateId={activeWeapon.plateId}
               title={activeWeapon.name}
               subtitle={`${activeForm.label} — ${activeForm.attackType}`}
+              foldedImage={activeWeapon.foldedImage}
+              trickedImage={activeWeapon.trickedImage}
+              onToggleForm={handleToggleForm}
               standalone={true}
             />
 

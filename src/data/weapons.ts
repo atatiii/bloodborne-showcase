@@ -27,6 +27,8 @@ export interface TrickWeapon {
   plateId: string;
   plateVariant: Extract<PlateVariant, 'saw-cleaver' | 'hunter-axe' | 'threaded-cane'>;
   tone: PlateTone;
+  foldedImage: string;
+  trickedImage: string;
 }
 
 export const TRICK_WEAPONS: readonly TrickWeapon[] = [
@@ -60,6 +62,8 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     plateId: 'PLT-W01',
     plateVariant: 'saw-cleaver',
     tone: 'blood',
+    foldedImage: '/images/weapons/saw-cleaver-folded.webp',
+    trickedImage: '/images/weapons/saw-cleaver-tricked.webp',
   },
   {
     id: 'hunter-axe',
@@ -91,6 +95,8 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     plateId: 'PLT-W02',
     plateVariant: 'hunter-axe',
     tone: 'void',
+    foldedImage: '/images/weapons/hunter-axe-folded.webp',
+    trickedImage: '/images/weapons/hunter-axe-tricked.webp',
   },
   {
     id: 'threaded-cane',
@@ -122,5 +128,7 @@ export const TRICK_WEAPONS: readonly TrickWeapon[] = [
     plateId: 'PLT-W03',
     plateVariant: 'threaded-cane',
     tone: 'ash',
+    foldedImage: '/images/weapons/threaded-cane-folded.webp',
+    trickedImage: '/images/weapons/threaded-cane-tricked.webp',
   },
 ] as const;

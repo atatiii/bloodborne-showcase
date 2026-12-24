@@ -324,6 +324,34 @@
   will-change: transform, opacity;
 }
 
+/* Transparent weapon render view-mode filters inside Workshop Drafting plate */
+.weapon-render-img {
+  transition: filter 280ms var(--ease-circ-io);
+  will-change: transform, opacity, filter;
+}
+
+.weapon-render-img[data-view-mode="etching"] {
+  filter:
+    grayscale(100%)
+    contrast(1.25)
+    brightness(1.05)
+    drop-shadow(0 0 12px rgba(232, 228, 220, 0.14))
+    drop-shadow(0 0 2px rgba(194, 91, 95, 0.34));
+}
+
+.weapon-render-img[data-view-mode="etching"][data-insight-99="true"] {
+  filter:
+    grayscale(100%)
+    contrast(1.28)
+    brightness(1.06)
+    drop-shadow(0 0 14px rgba(121, 0, 5, 0.44))
+    drop-shadow(0 0 2px rgba(194, 91, 95, 0.56));
+}
+
+.weapon-render-img[data-view-mode="original"] {
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.72));
+}
+
 /* Hybrid Copperplate Elevation Map plates seamlessly blended onto obsidian */
 .elevation-copperplate-band {
   mix-blend-mode: screen;
