@@ -717,6 +717,8 @@ export function ElevationMapSection({
                   src={activePlane.mapImage}
                   alt={activePlane.mapAlt}
                   draggable={false}
+                  loading="lazy"
+                  decoding="async"
                   width={2000}
                   height={1125}
                   className="pointer-events-none block h-full w-full select-none object-fill"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   TOTAL_CORDS,
   readStoredCords,
@@ -37,13 +37,36 @@ import { HunterMarquee } from './components/HunterMarquee';
 import { PullQuote } from './components/PullQuote';
 import { LoreTimeline } from './components/LoreTimeline';
 import { OdometerStats } from './components/OdometerStats';
-import { ArsenalSwitcher } from './components/ArsenalSwitcher';
-import { CaryllRunesSection } from './components/CaryllRunesSection';
-import { ElevationMapSection } from './components/ElevationMapSection';
-import { DossierDrawer } from './components/DossierDrawer';
-import { FieldControlsModal } from './components/FieldControlsModal';
-import { PalebloodEpilogue } from './components/PalebloodEpilogue';
 import { Footer } from './components/Footer';
+
+const ArsenalSwitcher = lazy(() =>
+  import('./components/ArsenalSwitcher').then((m) => ({ default: m.ArsenalSwitcher }))
+);
+const CaryllRunesSection = lazy(() =>
+  import('./components/CaryllRunesSection').then((m) => ({ default: m.CaryllRunesSection }))
+);
+const ElevationMapSection = lazy(() =>
+  import('./components/ElevationMapSection').then((m) => ({ default: m.ElevationMapSection }))
+);
+const DossierDrawer = lazy(() =>
+  import('./components/DossierDrawer').then((m) => ({ default: m.DossierDrawer }))
+);
+const FieldControlsModal = lazy(() =>
+  import('./components/FieldControlsModal').then((m) => ({ default: m.FieldControlsModal }))
+);
+const PalebloodEpilogue = lazy(() =>
+  import('./components/PalebloodEpilogue').then((m) => ({ default: m.PalebloodEpilogue }))
+);
+
+function SectionFallback({ id, minHeightClass }: { id: string; minHeightClass: string }) {
+  return (
+    <section
+      id={id}
+      aria-busy="true"
+      className={`border-t border-[var(--border-hairline)] bg-[#08080A] ${minHeightClass}`}
+    />
+  );
+}
 
 export function App() {
   const lenisRef = useRef<LenisController | null>(null);
@@ -52,11 +75,14 @@ export function App() {
   const fieldControlsTriggerRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [activeHunterId, setActiveHunterId] = useState<string | null>(null);
+  const [drawerMounted, setDrawerMounted] = useState<boolean>(false);
   const [insight, setInsight] = useState<InsightLevel>(() => readStoredInsight());
   const [equippedRuneId, setEquippedRuneId] = useState<RuneId | null>(() => readStoredRuneId());
   const [foundCords, setFoundCords] = useState<CordId[]>(() => readStoredCords());
   const [epilogueOpen, setEpilogueOpen] = useState<boolean>(false);
+  const [epilogueMounted, setEpilogueMounted] = useState<boolean>(false);
   const [fieldControlsOpen, setFieldControlsOpen] = useState<boolean>(false);
+  const [fieldControlsMounted, setFieldControlsMounted] = useState<boolean>(false);
   const [cordToast, setCordToast] = useState<string | null>(null);
   // Always start opt-in per session so UI never claims Audio // ON while muted by autoplay policy
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(false);
@@ -71,14 +97,17 @@ export function App() {
 
   useEffect(() => {
     activeHunterIdRef.current = activeHunterId;
+    if (activeHunterId !== null) setDrawerMounted(true);
   }, [activeHunterId]);
 
   useEffect(() => {
     epilogueOpenRef.current = epilogueOpen;
+    if (epilogueOpen) setEpilogueMounted(true);
   }, [epilogueOpen]);
 
   useEffect(() => {
     fieldControlsOpenRef.current = fieldControlsOpen;
+    if (fieldControlsOpen) setFieldControlsMounted(true);
   }, [fieldControlsOpen]);
 
   useEffect(() => {
@@ -405,52 +434,70 @@ export function App() {
         <PullQuote insight={insight} />
         <LoreTimeline insight={insight} />
         <OdometerStats />
-        <ArsenalSwitcher
-          insight={insight}
-          isDrawerOpen={activeHunterId !== null || epilogueOpen || fieldControlsOpen}
-          sfxEnabled={sfxEnabled}
-        />
-        <CaryllRunesSection
-          insight={insight}
-          sfxEnabled={sfxEnabled}
-          equippedRuneId={equippedRuneId}
-          onToggleEquip={handleToggleEquipRune}
-          foundCords={foundCords}
-          onCollectCord={handleCollectCord}
-        />
-        <ElevationMapSection
-          insight={insight}
-          sfxEnabled={sfxEnabled}
-          onSelectHunter={handleSelectHunter}
-        />
+        <Suspense fallback={<SectionFallback id="arsenal" minHeightClass="min-h-[720px]" />}>
+          <ArsenalSwitcher
+            insight={insight}
+            isDrawerOpen={activeHunterId !== null || epilogueOpen || fieldControlsOpen}
+            sfxEnabled={sfxEnabled}
+          />
+        </Suspense>
+        <Suspense fallback={<SectionFallback id="runes" minHeightClass="min-h-[700px]" />}>
+          <CaryllRunesSection
+            insight={insight}
+            sfxEnabled={sfxEnabled}
+            equippedRuneId={equippedRuneId}
+            onToggleEquip={handleToggleEquipRune}
+            foundCords={foundCords}
+            onCollectCord={handleCollectCord}
+          />
+        </Suspense>
+        <Suspense fallback={<SectionFallback id="map" minHeightClass="min-h-[780px]" />}>
+          <ElevationMapSection
+            insight={insight}
+            sfxEnabled={sfxEnabled}
+            onSelectHunter={handleSelectHunter}
+          />
+        </Suspense>
       </main>
       <Footer
         allCordsFound={foundCords.length >= TOTAL_CORDS}
         onOpenEpilogue={handleOpenEpilogue}
         onOpenFieldControls={handleOpenFieldControls}
       />
-      <DossierDrawer
-        hunters={HUNTERS}
-        activeHunterId={activeHunterId}
-        insight={insight}
-        sfxEnabled={sfxEnabled}
-        foundCords={foundCords}
-        onCollectCord={handleCollectCord}
-        onClose={handleCloseDrawer}
-        onNavigate={handleNavigateDrawer}
-      />
-      <FieldControlsModal
-        isOpen={fieldControlsOpen}
-        foundCordsCount={foundCords.length}
-        totalCords={TOTAL_CORDS}
-        insight={insight}
-        onClose={handleCloseFieldControls}
-      />
-      <PalebloodEpilogue
-        isOpen={epilogueOpen}
-        onClose={handleCloseEpilogue}
-        onResetSeals={handleResetSeals}
-      />
+      {(drawerMounted || activeHunterId !== null) && (
+        <Suspense fallback={null}>
+          <DossierDrawer
+            hunters={HUNTERS}
+            activeHunterId={activeHunterId}
+            insight={insight}
+            sfxEnabled={sfxEnabled}
+            foundCords={foundCords}
+            onCollectCord={handleCollectCord}
+            onClose={handleCloseDrawer}
+            onNavigate={handleNavigateDrawer}
+          />
+        </Suspense>
+      )}
+      {(fieldControlsMounted || fieldControlsOpen) && (
+        <Suspense fallback={null}>
+          <FieldControlsModal
+            isOpen={fieldControlsOpen}
+            foundCordsCount={foundCords.length}
+            totalCords={TOTAL_CORDS}
+            insight={insight}
+            onClose={handleCloseFieldControls}
+          />
+        </Suspense>
+      )}
+      {(epilogueMounted || epilogueOpen) && (
+        <Suspense fallback={null}>
+          <PalebloodEpilogue
+            isOpen={epilogueOpen}
+            onClose={handleCloseEpilogue}
+            onResetSeals={handleResetSeals}
+          />
+        </Suspense>
+      )}
       {cordToast && (
         <div
           data-cord-toast
