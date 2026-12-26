@@ -352,48 +352,67 @@
   filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.72));
 }
 
-/* Hybrid Copperplate Elevation Map plates seamlessly blended onto obsidian */
-.elevation-copperplate-band {
-  mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 52%, #000 54%, transparent 100%);
-  mask-image: radial-gradient(ellipse 58% 54% at 50% 52%, #000 54%, transparent 100%);
+/* Interactive 2D World Map — Gothic Brutalist Lantern & Insight Animations */
+@keyframes map-lantern-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0.9;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.9);
+    opacity: 0.08;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.05);
+    opacity: 0;
+  }
 }
 
-.elevation-copperplate-img {
-  transition:
-    opacity 340ms var(--ease-circ-io),
-    filter 340ms var(--ease-circ-io);
-  will-change: opacity, filter;
+.map-lantern-pulse {
+  animation: map-lantern-pulse 2.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
-.elevation-copperplate-img[data-band-state="idle"] {
-  opacity: 0.28;
-  filter: contrast(1.12) brightness(0.96);
+@keyframes map-eldritch-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.elevation-copperplate-img[data-band-state="hover"] {
-  opacity: 0.56;
-  filter: contrast(1.16) brightness(1.06);
+@keyframes map-eldritch-spin-rev {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
-.elevation-copperplate-img[data-band-state="active"] {
-  opacity: 1;
-  filter: contrast(1.22) brightness(1.18);
+.map-eldritch-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-eldritch-spin 36s linear infinite;
 }
 
-.elevation-copperplate-img[data-subterranean-99="true"][data-band-state="idle"] {
-  opacity: 0.34;
-  filter: sepia(0.55) hue-rotate(-38deg) saturate(1.42) contrast(1.18) brightness(0.96);
+.map-eldritch-ring-rev {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-eldritch-spin-rev 28s linear infinite;
 }
 
-.elevation-copperplate-img[data-subterranean-99="true"][data-band-state="hover"] {
-  opacity: 0.6;
-  filter: sepia(0.55) hue-rotate(-38deg) saturate(1.52) contrast(1.22) brightness(1.06);
+@keyframes map-leyline-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
-.elevation-copperplate-img[data-subterranean-99="true"][data-band-state="active"] {
-  opacity: 1;
-  filter: sepia(0.52) hue-rotate(-38deg) saturate(1.55) contrast(1.25) brightness(1.18);
+.map-leyline-flow {
+  animation: map-leyline-flow 3.8s linear infinite;
 }
 
 /* Archival sharp-edge master volume slider */
@@ -456,7 +475,11 @@
   }
 
   .astrolabe-ring-cw,
-  .astrolabe-ring-ccw {
+  .astrolabe-ring-ccw,
+  .map-lantern-pulse,
+  .map-eldritch-ring,
+  .map-eldritch-ring-rev,
+  .map-leyline-flow {
     animation: none !important;
   }
 

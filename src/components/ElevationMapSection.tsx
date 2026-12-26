@@ -1,6 +1,30 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { ELEVATION_TIERS, type ElevationTier, type ElevationTierId } from '../data/elevation';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import {
+  ArrowRightLeft,
+  ArrowUpRight,
+  Compass,
+  CornerDownRight,
+  Lock,
+  Minus,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
+import {
+  ATLAS_PLANES,
+  getPlaneById,
+  getZoneById,
+  type AtlasPlaneId,
+  type AtlasZone,
+  type AtlasZoneId,
+  type OccupantRole,
+} from '../data/elevation';
 import { HUNTERS } from '../data/hunters';
 import { playElevationSfx } from '../lib/audio';
 import type { InsightLevel } from '../lib/insight';
@@ -12,24 +36,124 @@ export interface ElevationMapSectionProps {
   onSelectHunter: (hunterId: string, triggerEl: HTMLButtonElement) => void;
 }
 
-const STAGE_W = 560;
-const STAGE_H = 488;
-const RULER_X = 58;
-const RULER_TOP = 44;
-const RULER_BOTTOM = 446;
-const RULER_MARKS = [150, 100, 50, 0, -50, -100, -150, -200] as const;
+const SVG_W = 1000;
+const SVG_H = 562.5;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2.4;
+const ZOOM_STEP = 0.35;
+const FOCUS_MIN_ZOOM = 1.55;
+const DRAG_THRESHOLD_PX = 5;
 
-const TIER_Y: Record<ElevationTierId, number> = {
-  'astral-clocktower': 70,
-  'grand-cathedral': 142,
-  'central-yharnam': 214,
-  'old-yharnam': 286,
-  byrgenwerth: 358,
-  'chalice-labyrinths': 430,
-};
+interface MapTransform {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
 
-function meterToY(meters: number): number {
-  return RULER_TOP + ((150 - meters) / 350) * (RULER_BOTTOM - RULER_TOP);
+interface PointerSample {
+  x: number;
+  y: number;
+}
+
+const INITIAL_TRANSFORM: MapTransform = { zoom: 1, panX: 0, panY: 0 };
+
+function clampTransform(
+  panX: number,
+  panY: number,
+  zoom: number,
+  width: number,
+  height: number
+): MapTransform {
+  const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+  if (width <= 0 || height <= 0) {
+    return { zoom: clampedZoom, panX: 0, panY: 0 };
+  }
+  const minX = Math.min(0, width * (1 - clampedZoom));
+  const minY = Math.min(0, height * (1 - clampedZoom));
+  return {
+    zoom: Number(clampedZoom.toFixed(4)),
+    panX: Math.min(0, Math.max(minX, panX)),
+    panY: Math.min(0, Math.max(minY, panY)),
+  };
+}
+
+function buildCurvePath(
+  from: AtlasZone,
+  to: AtlasZone,
+  curve = 0
+): string {
+  const x1 = (from.x / 100) * SVG_W;
+  const y1 = (from.y / 100) * SVG_H;
+  const x2 = (to.x / 100) * SVG_W;
+  const y2 = (to.y / 100) * SVG_H;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const cx = (x1 + x2) / 2 + nx * curve;
+  const cy = (y1 + y2) / 2 + ny * curve;
+  return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+
+function getLabelPlacementClasses(zone: AtlasZone): string {
+  const vertical = zone.y > 72 ? 'bottom-[calc(100%+7px)]' : 'top-[calc(100%+7px)]';
+  let horizontal = 'left-1/2 -translate-x-1/2';
+  if (zone.x < 17) {
+    horizontal = 'left-0 translate-x-[-10%]';
+  } else if (zone.x > 83) {
+    horizontal = 'right-0 translate-x-[10%]';
+  }
+  return `${vertical} ${horizontal}`;
+}
+
+function roleBadgeClasses(role: OccupantRole): string {
+  if (role === 'Great One') {
+    return 'border-[#790005]/75 bg-[#4A0404]/30 text-[#C25B5F]';
+  }
+  if (role === 'Boss') {
+    return 'border-[#790005]/50 bg-[#4A0404]/15 text-[#E8E4DC]/90';
+  }
+  if (role === 'Hunter') {
+    return 'border-white/25 bg-white/[0.04] text-[#E8E4DC]/85';
+  }
+  return 'border-[var(--border-hairline)] bg-black/50 text-[#8A8A8E]';
+}
+
+function LanternIcon({ active, greatOne }: { active: boolean; greatOne: boolean }) {
+  const frameStroke = active ? '#E8E4DC' : greatOne ? '#C25B5F' : '#E8E4DC';
+  const coreFill = active ? '#C25B5F' : greatOne ? '#790005' : '#8A8A8E';
+
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className="relative z-10 block shrink-0"
+    >
+      {/* Top ring & cap */}
+      <line x1="8" y1="1.2" x2="8" y2="3.2" stroke={frameStroke} strokeWidth="1" />
+      <path d="M5.2 4.2 H10.8" stroke={frameStroke} strokeWidth="1.2" />
+      {/* Cage body */}
+      <path
+        d="M5.6 4.2 L4.8 11.4 H11.2 L10.4 4.2 Z"
+        fill="#08080A"
+        fillOpacity="0.88"
+        stroke={frameStroke}
+        strokeWidth="1"
+      />
+      {/* Warm/crimson flame core */}
+      <polygon
+        points="8,5.6 9.6,8.2 8,10.2 6.4,8.2"
+        fill={coreFill}
+      />
+      <circle cx="8" cy="8.1" r="0.9" fill="#E8E4DC" opacity={active ? 0.95 : 0.65} />
+      {/* Base plinth */}
+      <path d="M4.5 11.8 H11.5 L12.2 13.4 H3.8 Z" fill={frameStroke} fillOpacity={active ? 0.95 : 0.72} />
+    </svg>
+  );
 }
 
 export function ElevationMapSection({
@@ -38,19 +162,294 @@ export function ElevationMapSection({
   onSelectHunter,
 }: ElevationMapSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const panelBodyRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Partial<Record<AtlasPlaneId, HTMLButtonElement | null>>>({});
   const hasMountedRef = useRef(false);
 
-  const [activeId, setActiveId] = useState<ElevationTierId>(ELEVATION_TIERS[0].id);
-  const [hoveredId, setHoveredId] = useState<ElevationTierId | null>(null);
+  const [activePlaneId, setActivePlaneId] = useState<AtlasPlaneId>(ATLAS_PLANES[0].id);
+  const [activeZoneId, setActiveZoneId] = useState<AtlasZoneId>(ATLAS_PLANES[0].zones[0].id);
+  const [hoveredZoneId, setHoveredZoneId] = useState<AtlasZoneId | null>(null);
+  const [transform, setTransform] = useState<MapTransform>(INITIAL_TRANSFORM);
+  const [isInteracting, setIsInteracting] = useState(false);
 
-  const activeIndex = ELEVATION_TIERS.findIndex((t) => t.id === activeId);
-  const activeTier: ElevationTier = ELEVATION_TIERS[activeIndex >= 0 ? activeIndex : 0];
+  const transformRef = useRef<MapTransform>(INITIAL_TRANSFORM);
+  const sizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+  const pointersRef = useRef<Map<number, PointerSample>>(new Map());
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    panX: number;
+    panY: number;
+    moved: boolean;
+  } | null>(null);
+  const didDragRef = useRef(false);
+  const pinchStartRef = useRef<{
+    distance: number;
+    midX: number;
+    midY: number;
+    zoom: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
+
+  const commitTransform = useCallback((next: MapTransform) => {
+    transformRef.current = next;
+    setTransform(next);
+  }, []);
+
+  const activePlaneIndex = ATLAS_PLANES.findIndex((p) => p.id === activePlaneId);
+  const activePlane = getPlaneById(activePlaneId);
+  const activeZoneIndex = activePlane.zones.findIndex((z) => z.id === activeZoneId);
+  const activeZone = getZoneById(activePlaneId, activeZoneId);
+  const resolvedZoneIndex = activeZoneIndex >= 0 ? activeZoneIndex : 0;
+
+  const isInsight40Plus = insight >= 40;
   const isInsight99 = insight === 99;
+  const isZoomed = transform.zoom > 1.01;
+  const pinInverseScale = Number((1 / Math.pow(transform.zoom, 0.72)).toFixed(3));
 
-  const linkedHunters = activeTier.linkedHunterIds
-    .map((id) => HUNTERS.find((h) => h.id === id))
-    .filter((h): h is (typeof HUNTERS)[number] => Boolean(h));
+  const zoneById = new Map<AtlasZoneId, AtlasZone>(
+    activePlane.zones.map((zone) => [zone.id, zone])
+  );
+
+  const focusZoneOnMap = useCallback(
+    (zone: AtlasZone, minZoom = FOCUS_MIN_ZOOM) => {
+      const { width, height } = sizeRef.current;
+      if (width <= 0 || height <= 0) return;
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(transformRef.current.zoom, minZoom));
+      const targetX = (zone.x / 100) * width;
+      const targetY = (zone.y / 100) * height;
+      const rawPanX = width / 2 - targetX * nextZoom;
+      const rawPanY = height / 2 - targetY * nextZoom;
+      setIsInteracting(false);
+      commitTransform(clampTransform(rawPanX, rawPanY, nextZoom, width, height));
+    },
+    [commitTransform]
+  );
+
+  const resetView = useCallback(() => {
+    setIsInteracting(false);
+    commitTransform(INITIAL_TRANSFORM);
+  }, [commitTransform]);
+
+  const zoomAtPoint = useCallback(
+    (nextZoomRaw: number, fx: number, fy: number, smooth: boolean) => {
+      const { width, height } = sizeRef.current;
+      if (width <= 0 || height <= 0) return;
+      const prev = transformRef.current;
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoomRaw));
+      if (Math.abs(nextZoom - prev.zoom) < 0.0005) return;
+      const ratio = nextZoom / prev.zoom;
+      const rawPanX = fx - (fx - prev.panX) * ratio;
+      const rawPanY = fy - (fy - prev.panY) * ratio;
+      setIsInteracting(!smooth);
+      commitTransform(clampTransform(rawPanX, rawPanY, nextZoom, width, height));
+    },
+    [commitTransform]
+  );
+
+  const handleZoomBy = useCallback(
+    (delta: number) => {
+      const { width, height } = sizeRef.current;
+      const cx = width > 0 ? width / 2 : 0;
+      const cy = height > 0 ? height / 2 : 0;
+      zoomAtPoint(transformRef.current.zoom + delta, cx, cy, true);
+    },
+    [zoomAtPoint]
+  );
+
+  // Measure map viewport & re-clamp transform on resize
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      sizeRef.current = { width: rect.width, height: rect.height };
+      const cur = transformRef.current;
+      const clamped = clampTransform(cur.panX, cur.panY, cur.zoom, rect.width, rect.height);
+      if (
+        Math.abs(clamped.panX - cur.panX) > 0.25 ||
+        Math.abs(clamped.panY - cur.panY) > 0.25 ||
+        Math.abs(clamped.zoom - cur.zoom) > 0.001
+      ) {
+        commitTransform(clamped);
+      }
+    };
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [commitTransform]);
+
+  // Native non-passive wheel listener to zoom smoothly around cursor without hijacking page scroll outside
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const onWheel = (event: WheelEvent) => {
+      const rect = el.getBoundingClientRect();
+      sizeRef.current = { width: rect.width, height: rect.height };
+      const factor = event.deltaY < 0 ? 1.16 : 1 / 1.16;
+      const curZoom = transformRef.current.zoom;
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, curZoom * factor));
+
+      // Prevent Lenis/browser scroll while zooming inside the interactive map viewport
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (Math.abs(nextZoom - curZoom) < 0.0005) return;
+      const fx = event.clientX - rect.left;
+      const fy = event.clientY - rect.top;
+      zoomAtPoint(nextZoom, fx, fy, false);
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAtPoint]);
+
+  // Global pointer tracking for smooth drag-to-pan and 2-finger pinch zoom
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      const pointers = pointersRef.current;
+      if (!pointers.has(event.pointerId)) return;
+
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      sizeRef.current = { width: rect.width, height: rect.height };
+
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pointers.size >= 2) {
+        const [p1, p2] = Array.from(pointers.values());
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+        const midX = (p1.x + p2.x) / 2 - rect.left;
+        const midY = (p1.y + p2.y) / 2 - rect.top;
+
+        if (!pinchStartRef.current) {
+          pinchStartRef.current = {
+            distance: dist,
+            midX,
+            midY,
+            zoom: transformRef.current.zoom,
+            panX: transformRef.current.panX,
+            panY: transformRef.current.panY,
+          };
+          didDragRef.current = true;
+          return;
+        }
+
+        const start = pinchStartRef.current;
+        const scaleRatio = dist / start.distance;
+        const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, start.zoom * scaleRatio));
+        const ratio = nextZoom / start.zoom;
+        const rawPanX = midX - (start.midX - start.panX) * ratio;
+        const rawPanY = midY - (start.midY - start.panY) * ratio;
+        didDragRef.current = true;
+        setIsInteracting(true);
+        commitTransform(clampTransform(rawPanX, rawPanY, nextZoom, rect.width, rect.height));
+        return;
+      }
+
+      const drag = dragStartRef.current;
+      if (!drag) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+
+      if (!drag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
+        drag.moved = true;
+        didDragRef.current = true;
+        setIsInteracting(true);
+      }
+
+      if (drag.moved && transformRef.current.zoom > 1.001) {
+        const clamped = clampTransform(
+          drag.panX + dx,
+          drag.panY + dy,
+          transformRef.current.zoom,
+          rect.width,
+          rect.height
+        );
+        commitTransform(clamped);
+      }
+    };
+
+    const handlePointerEnd = (event: PointerEvent) => {
+      const pointers = pointersRef.current;
+      if (!pointers.has(event.pointerId)) return;
+      pointers.delete(event.pointerId);
+
+      if (pointers.size < 2) {
+        pinchStartRef.current = null;
+      }
+      if (pointers.size === 0) {
+        dragStartRef.current = null;
+        setIsInteracting(false);
+        if (didDragRef.current) {
+          window.setTimeout(() => {
+            didDragRef.current = false;
+          }, 0);
+        }
+      } else if (pointers.size === 1) {
+        const [remaining] = Array.from(pointers.values());
+        dragStartRef.current = {
+          x: remaining.x,
+          y: remaining.y,
+          panX: transformRef.current.panX,
+          panY: transformRef.current.panY,
+          moved: true,
+        };
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+    };
+  }, [commitTransform]);
+
+  const handleViewportPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('[data-map-hud-control]')) return;
+
+    const el = viewportRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      sizeRef.current = { width: rect.width, height: rect.height };
+    }
+
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointersRef.current.size === 1) {
+      didDragRef.current = false;
+      dragStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        panX: transformRef.current.panX,
+        panY: transformRef.current.panY,
+        moved: false,
+      };
+    } else if (pointersRef.current.size === 2 && el) {
+      const rect = el.getBoundingClientRect();
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      pinchStartRef.current = {
+        distance: Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1,
+        midX: (p1.x + p2.x) / 2 - rect.left,
+        midY: (p1.y + p2.y) / 2 - rect.top,
+        zoom: transformRef.current.zoom,
+        panX: transformRef.current.panX,
+        panY: transformRef.current.panY,
+      };
+    }
+  };
 
   // Scroll-in reveal
   useEffect(() => {
@@ -76,7 +475,7 @@ export function ElevationMapSection({
     return () => ctx.revert();
   }, []);
 
-  // Subtle circ.inOut fade on stratum dossier text swap
+  // Subtle circ.inOut fade on plane or zone dossier text swap
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
@@ -96,28 +495,72 @@ export function ElevationMapSection({
         clearProps: 'transform,opacity',
       }
     );
-  }, [activeId]);
+  }, [activePlaneId, activeZoneId]);
 
-  const handleSelectTier = (id: ElevationTierId, index: number) => {
-    if (id === activeId) return;
-    setActiveId(id);
+  const handleSelectPlane = (planeId: AtlasPlaneId, planeIndex: number) => {
+    if (planeId === activePlaneId) return;
+    const targetPlane = getPlaneById(planeId);
+    setActivePlaneId(planeId);
+    setActiveZoneId(targetPlane.zones[0].id);
+    setHoveredZoneId(null);
+    resetView();
     if (sfxEnabled) {
-      playElevationSfx(index);
+      playElevationSfx(planeIndex * 2);
     }
   };
 
-  const handleSvgNodeKeyDown = (
-    event: KeyboardEvent<SVGGElement>,
-    id: ElevationTierId,
-    index: number
-  ) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      handleSelectTier(id, index);
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    const total = ATLAS_PLANES.length;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % total;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + total) % total;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = total - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextPlane = ATLAS_PLANES[nextIndex];
+    handleSelectPlane(nextPlane.id, nextIndex);
+    tabRefs.current[nextPlane.id]?.focus();
+  };
+
+  const handleSelectZone = (zone: AtlasZone, zoneIndex: number, shouldFocus = true) => {
+    setActiveZoneId(zone.id);
+    if (shouldFocus) {
+      focusZoneOnMap(zone);
+    }
+    if (sfxEnabled && zone.id !== activeZoneId) {
+      playElevationSfx(zoneIndex);
     }
   };
 
-  const seaLevelY = meterToY(0);
+  const handleJumpShortcut = (targetPlaneId: AtlasPlaneId, targetZoneId: AtlasZoneId) => {
+    const targetPlane = getPlaneById(targetPlaneId);
+    const targetIndex = targetPlane.zones.findIndex((z) => z.id === targetZoneId);
+    const targetZone = getZoneById(targetPlaneId, targetZoneId);
+    setActivePlaneId(targetPlaneId);
+    setActiveZoneId(targetZoneId);
+    setHoveredZoneId(null);
+    focusZoneOnMap(targetZone);
+    if (sfxEnabled) {
+      playElevationSfx(targetIndex >= 0 ? targetIndex : 0);
+    }
+  };
+
+  const gridColsClass =
+    activePlane.zones.length === 8
+      ? 'grid-cols-2 sm:grid-cols-4'
+      : 'grid-cols-2 sm:grid-cols-5';
+
+  const cursorClass = isInteracting
+    ? 'cursor-grabbing'
+    : isZoomed
+      ? 'cursor-grab'
+      : 'cursor-crosshair';
 
   return (
     <section
@@ -133,421 +576,494 @@ export function ElevationMapSection({
         >
           <div>
             <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#8A8A8E]">
-              07 // Vertical Survey
+              07 // Bloodborne World Atlas
             </p>
             <h2
               className="font-[var(--font-display)] uppercase tracking-[0.06em] text-[#E8E4DC]"
               style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.05 }}
             >
-              Yharnam Elevation Map
+              Yharnam Lore Atlas
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[12px] uppercase tracking-[0.14em] text-[#8A8A8E]">
-            <span>Active // {activeTier.elevation}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Compass size={13} strokeWidth={1.5} aria-hidden="true" className="text-[#C25B5F]" />
+              <span>{activeZone.name}</span>
+            </span>
+            {insight === 40 && (
+              <span className="border border-[#C25B5F]/65 bg-white/[0.03] px-2 py-0.5 text-[11px] text-[#E8E4DC]/90">
+                Insight 40 // Ley-Lines
+              </span>
+            )}
             {isInsight99 && (
               <span className="border border-[#790005] bg-[#4A0404]/25 px-2 py-0.5 text-[11px] text-[#C25B5F]">
-                Insight 99 // Sub-Strata
+                Insight 99 // Eldritch Sight
               </span>
             )}
           </div>
         </div>
 
-        {/* 12-col archival grid */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
-          {/* Left 7 cols: Hybrid Copperplate Elevation Stack + 1px Telemetry HUD */}
-          <div data-reveal data-elevation-left-col className="flex flex-col gap-2.5 lg:col-span-7">
+        {/* 3-Plane Switcher Tabs (WAI-ARIA tablist) */}
+        <div
+          data-reveal
+          role="tablist"
+          aria-label="Bloodborne world map planes"
+          className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+        >
+          {ATLAS_PLANES.map((plane, idx) => {
+            const isSelected = plane.id === activePlaneId;
+            return (
+              <button
+                key={plane.id}
+                ref={(el) => {
+                  tabRefs.current[plane.id] = el;
+                }}
+                id={`atlas-tab-${plane.id}`}
+                type="button"
+                role="tab"
+                tabIndex={isSelected ? 0 : -1}
+                aria-selected={isSelected}
+                aria-controls={`atlas-panel-${plane.id}`}
+                data-atlas-plane-tab={plane.id}
+                onClick={() => handleSelectPlane(plane.id, idx)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={`flex min-w-0 items-center justify-between gap-2 border px-4 py-3 text-left transition-colors duration-[250ms] ${
+                  isSelected
+                    ? 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC]'
+                    : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:border-white/25 hover:text-[#E8E4DC]'
+                }`}
+              >
+                <span className="min-w-0 truncate font-[var(--font-display)] text-[0.9rem] uppercase tracking-[0.06em]">
+                  {plane.name}
+                </span>
+                <span
+                  className={`shrink-0 text-[10.5px] uppercase tracking-[0.12em] tabular-nums ${
+                    isSelected ? 'text-[#C25B5F]' : 'text-[#8A8A8E]'
+                  }`}
+                >
+                  {plane.rangeLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 12-col Game Map Grid */}
+        <div
+          id={`atlas-panel-${activePlane.id}`}
+          role="tabpanel"
+          aria-labelledby={`atlas-tab-${activePlane.id}`}
+          data-atlas-active-plane={activePlane.id}
+          className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start"
+        >
+          {/* Left 8 cols: Interactive 2D Pan/Zoom World Map + Lantern Index */}
+          <div data-reveal className="flex flex-col gap-2.5 lg:col-span-8">
             <div
-              className={`workshop-blueprint-grid relative overflow-hidden border bg-[#08080A] select-none transition-colors duration-[300ms] ${
-                isInsight99 ? 'border-[#790005]/65' : 'border-[var(--border-hairline)]'
+              ref={viewportRef}
+              data-map-viewport
+              data-lenis-prevent
+              data-insight-99={isInsight99 ? 'true' : 'false'}
+              onPointerDown={handleViewportPointerDown}
+              onDoubleClick={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('[data-map-hud-control]') || target?.closest('[data-map-pin]')) {
+                  return;
+                }
+                const rect = e.currentTarget.getBoundingClientRect();
+                sizeRef.current = { width: rect.width, height: rect.height };
+                if (transformRef.current.zoom > 1.25) {
+                  resetView();
+                } else {
+                  zoomAtPoint(1.85, e.clientX - rect.left, e.clientY - rect.top, true);
+                }
+              }}
+              className={`relative aspect-video w-full overflow-hidden border bg-[#050506] select-none touch-none transition-colors duration-[300ms] ${cursorClass} ${
+                isInsight99 ? 'border-[#790005]/75' : 'border-[var(--border-hairline)]'
               }`}
-              style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}
             >
               {/* 4px corner reticle ticks */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0 z-30 h-2 w-2 border-l border-t border-[var(--border-reticle)]"
+                className="pointer-events-none absolute left-0 top-0 z-30 h-2.5 w-2.5 border-l border-t border-[var(--border-reticle)]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 z-30 h-2 w-2 border-r border-t border-[var(--border-reticle)]"
+                className="pointer-events-none absolute right-0 top-0 z-30 h-2.5 w-2.5 border-r border-t border-[var(--border-reticle)]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 z-30 h-2 w-2 border-b border-l border-[var(--border-reticle)]"
+                className="pointer-events-none absolute bottom-0 left-0 z-30 h-2.5 w-2.5 border-b border-l border-[var(--border-reticle)]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-0 z-30 h-2 w-2 border-b border-r border-[var(--border-reticle)]"
+                className="pointer-events-none absolute bottom-0 right-0 z-30 h-2.5 w-2.5 border-b border-r border-[var(--border-reticle)]"
               />
 
-              {/* Crisp HTML top corner overlays */}
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 p-2.5 text-[10px] uppercase tracking-[0.12em] sm:p-3 sm:text-[11px]">
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap bg-black/70 px-1.5 py-0.5 text-[#E8E4DC]/85 backdrop-blur-[2px]">
-                  <span
-                    aria-hidden="true"
-                    className={`inline-block h-1.5 w-1.5 shrink-0 ${
-                      isInsight99 ? 'bg-[#790005]' : 'bg-[#E8E4DC]/65'
-                    }`}
-                  />
-                  <span>
-                    PLT-ELV
-                    <span className="hidden sm:inline"> // Vertical Cross-Section</span>
-                  </span>
-                </span>
-                <span
-                  className={`whitespace-nowrap bg-black/70 px-1.5 py-0.5 backdrop-blur-[2px] ${
-                    isInsight99 ? 'text-[#C25B5F]' : 'text-[#8A8A8E]'
-                  }`}
-                >
-                  +150m / -200m
-                </span>
-              </div>
-
-              {/* Layer 1: 6 Stacked Copperplate .webp Plates (no z-index stacking context so mix-blend-screen blends directly onto the drafting grid) */}
-              <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-                {ELEVATION_TIERS.map((tier) => {
-                  const y = TIER_Y[tier.id];
-                  const isSelected = tier.id === activeId;
-                  const isHovered = tier.id === hoveredId && !isSelected;
-                  const bandState = isSelected ? 'active' : isHovered ? 'hover' : 'idle';
-                  const isSub99 = isInsight99 && tier.meters < 0;
-                  const bandTopPx = tier.id === 'chalice-labyrinths' ? y - 68 : tier.id === 'astral-clocktower' ? y - 48 : y - 58;
-                  const bandHeightPx = tier.id === 'astral-clocktower' ? 108 : 116;
-
-                  return (
-                    <div
-                      key={tier.id}
-                      className="elevation-copperplate-band pointer-events-none absolute"
-                      style={{
-                        left: '8%',
-                        width: '82%',
-                        top: `${(bandTopPx / STAGE_H) * 100}%`,
-                        height: `${(bandHeightPx / STAGE_H) * 100}%`,
-                      }}
-                    >
-                      <img
-                        src={tier.image}
-                        alt=""
-                        loading="eager"
-                        decoding="async"
-                        width={900}
-                        height={386}
-                        data-elevation-plate={tier.id}
-                        data-band-state={bandState}
-                        data-subterranean-99={isSub99 ? 'true' : 'false'}
-                        style={{ objectPosition: tier.imagePosition ?? '50% 50%' }}
-                        className="elevation-copperplate-img h-full w-full object-contain"
-                      />
-                      {isSub99 && (
-                        <div
-                          className="pointer-events-none absolute inset-0"
-                          style={{
-                            backgroundImage:
-                              'radial-gradient(ellipse 60% 55% at 50% 55%, rgba(121, 0, 5, 0.22) 0%, rgba(74, 4, 4, 0.08) 58%, rgba(0, 0, 0, 0) 100%)',
-                          }}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Layer 2 (z-10): Crisp 1px SVG Telemetry HUD layered above copperplate engravings */}
-              <svg
-                data-elevation-svg
-                data-insight-99={isInsight99 ? 'true' : 'false'}
-                viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
-                preserveAspectRatio="xMidYMid meet"
-                fill="none"
-                role="img"
-                aria-label="Interactive hybrid copperplate elevation survey of Yharnam spanning from Astral Clocktower (+142m) down to Chalice Labyrinths (-190m)."
-                className="absolute inset-0 z-10 block h-full w-full"
+              {/* Transformed pan/zoom world surface */}
+              <div
+                data-map-canvas
+                className="absolute inset-0 h-full w-full will-change-transform"
+                style={{
+                  transformOrigin: '0 0',
+                  transform: `translate3d(${transform.panX}px, ${transform.panY}px, 0) scale(${transform.zoom})`,
+                  transition:
+                    isInteracting || prefersReducedMotion()
+                      ? 'none'
+                      : 'transform 360ms var(--ease-circ-io)',
+                }}
               >
-                <defs>
-                  <pattern
-                    id="elv-rock-hatch"
-                    width="7"
-                    height="7"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(45)"
-                  >
-                    <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(232,228,220,0.09)" strokeWidth="0.65" />
-                  </pattern>
-                </defs>
-
-                {/* Flanking subtle bedrock cross-hatch rails for subterranean strata */}
-                <path
-                  d="M72 246 H102 L110 296 L96 364 L108 462 H72 Z"
-                  fill="url(#elv-rock-hatch)"
-                  stroke="rgba(232,228,220,0.18)"
-                  strokeWidth="0.65"
-                />
-                <path
-                  d="M476 246 H448 L440 296 L454 364 L442 462 H476 Z"
-                  fill="url(#elv-rock-hatch)"
-                  stroke="rgba(232,228,220,0.18)"
-                  strokeWidth="0.65"
+                {/* Illustrated 2D plane map */}
+                <img
+                  src={activePlane.mapImage}
+                  alt={activePlane.mapAlt}
+                  draggable={false}
+                  width={2000}
+                  height={1125}
+                  className="pointer-events-none block h-full w-full select-none object-fill"
+                  style={{
+                    filter: isInsight99
+                      ? 'contrast(1.1) brightness(0.9) saturate(1.14)'
+                      : isInsight40Plus
+                        ? 'contrast(1.06) brightness(0.92) saturate(1.06)'
+                        : 'contrast(1.04) brightness(0.95)',
+                  }}
                 />
 
-                {/* Central vertical survey plumb axis */}
-                <line
-                  x1="274"
-                  y1="34"
-                  x2="274"
-                  y2="462"
-                  stroke={isInsight99 ? 'rgba(194,91,95,0.22)' : 'rgba(232,228,220,0.07)'}
-                  strokeWidth="0.7"
-                  strokeDasharray="3 5"
-                />
-
-                {/* Insight 99 occult concentric depth rings above lower plates */}
-                {isInsight99 && (
-                  <g data-elevation-occult pointerEvents="none">
-                    <circle
-                      cx="274"
-                      cy="386"
-                      r="94"
-                      stroke="rgba(121,0,5,0.5)"
-                      strokeWidth="0.85"
-                      strokeDasharray="3 6"
-                    />
-                    <circle
-                      cx="274"
-                      cy="386"
-                      r="62"
-                      stroke="rgba(194,91,95,0.42)"
-                      strokeWidth="0.75"
-                    />
-                    <ellipse
-                      cx="274"
-                      cy="358"
-                      rx="156"
-                      ry="22"
-                      stroke="rgba(194,91,95,0.32)"
-                      strokeWidth="0.7"
-                      strokeDasharray="4 4"
-                    />
-                  </g>
-                )}
-
-                {/* Vertical elevation ruler (+150m down to -200m) */}
-                <g aria-hidden="true">
-                  <line
-                    x1={RULER_X}
-                    y1={RULER_TOP}
-                    x2={RULER_X}
-                    y2={RULER_BOTTOM}
-                    stroke={isInsight99 ? 'rgba(194,91,95,0.48)' : 'rgba(232,228,220,0.34)'}
-                    strokeWidth="0.85"
-                  />
-                  {RULER_MARKS.map((m) => {
-                    const y = meterToY(m);
-                    const sub = m < 0;
-                    const label = m > 0 ? `+${m}m` : `${m}m`;
-                    return (
-                      <g key={m}>
-                        <line
-                          x1={RULER_X - 7}
-                          y1={y}
-                          x2={RULER_X + 4}
-                          y2={y}
-                          stroke={
-                            sub && isInsight99
-                              ? '#C25B5F'
-                              : m === 0
-                                ? 'rgba(232,228,220,0.65)'
-                                : 'rgba(232,228,220,0.34)'
-                          }
-                          strokeWidth={m === 0 ? '1' : '0.75'}
-                        />
-                        <text
-                          x={RULER_X - 11}
-                          y={y + 3}
-                          textAnchor="end"
-                          fill={
-                            sub && isInsight99
-                              ? 'rgba(194,91,95,0.92)'
-                              : 'rgba(176,174,172,0.92)'
-                          }
-                          fontFamily="IBM Plex Mono, monospace"
-                          fontSize="8.5"
-                        >
-                          {label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </g>
-
-                {/* 0m Ground Plane datum */}
-                <line
-                  x1={RULER_X + 6}
-                  y1={seaLevelY}
-                  x2="484"
-                  y2={seaLevelY}
-                  stroke={isInsight99 ? 'rgba(121,0,5,0.36)' : 'rgba(232,228,220,0.14)'}
-                  strokeWidth="0.7"
-                  strokeDasharray="2 4"
+                {/* Subtle edge vignette to anchor HUD legibility */}
+                <div
                   aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 80% 78% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.48) 100%)',
+                  }}
                 />
 
-                {/* 6 Interactive Stratum Telemetry Nodes & Hit Targets */}
-                {ELEVATION_TIERS.map((tier, idx) => {
-                  const y = TIER_Y[tier.id];
-                  const isSelected = tier.id === activeId;
-                  const isHovered = tier.id === hoveredId && !isSelected;
-                  const isSubterranean = tier.meters < 0;
+                {/* SVG Route Paths, Insight 40+ Ley-Lines & Insight 99 Eldritch Rings */}
+                <svg
+                  data-map-svg
+                  viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+                  preserveAspectRatio="none"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                >
+                  {/* Insight 40+ occult crimson ley-lines */}
+                  {isInsight40Plus && (
+                    <g data-atlas-ley-lines>
+                      {activePlane.leyLines.map((line) => {
+                        const from = zoneById.get(line.from);
+                        const to = zoneById.get(line.to);
+                        if (!from || !to) return null;
+                        const x1 = (from.x / 100) * SVG_W;
+                        const y1 = (from.y / 100) * SVG_H;
+                        const x2 = (to.x / 100) * SVG_W;
+                        const y2 = (to.y / 100) * SVG_H;
+                        return (
+                          <g key={`ley-${line.from}-${line.to}`}>
+                            <line
+                              x1={x1}
+                              y1={y1}
+                              x2={x2}
+                              y2={y2}
+                              stroke="#790005"
+                              strokeOpacity={isInsight99 ? 0.55 : 0.38}
+                              strokeWidth="3.5"
+                            />
+                            <line
+                              x1={x1}
+                              y1={y1}
+                              x2={x2}
+                              y2={y2}
+                              stroke="#C25B5F"
+                              strokeOpacity={isInsight99 ? 0.9 : 0.72}
+                              strokeWidth="1.25"
+                              strokeDasharray="10 6"
+                              className="map-leyline-flow"
+                            />
+                          </g>
+                        );
+                      })}
+                    </g>
+                  )}
 
-                  const datumStroke = isSelected
-                    ? isInsight99
-                      ? '#C25B5F'
-                      : 'rgba(232,228,220,0.72)'
-                    : isHovered
-                      ? 'rgba(232,228,220,0.38)'
-                      : isSubterranean && isInsight99
-                        ? 'rgba(121,0,5,0.68)'
-                        : 'rgba(255,255,255,0.14)';
-
-                  return (
-                    <g
-                      key={tier.id}
-                      role="button"
-                      tabIndex={0}
-                      data-elevation-node={tier.id}
-                      data-elevation-subterranean={isSubterranean ? 'true' : 'false'}
-                      aria-pressed={isSelected}
-                      aria-label={`${tier.name}, ${tier.elevation}`}
-                      onClick={() => handleSelectTier(tier.id, idx)}
-                      onMouseEnter={() => setHoveredId(tier.id)}
-                      onMouseLeave={() => setHoveredId((prev) => (prev === tier.id ? null : prev))}
-                      onFocus={() => setHoveredId(tier.id)}
-                      onBlur={() => setHoveredId((prev) => (prev === tier.id ? null : prev))}
-                      onKeyDown={(e) => handleSvgNodeKeyDown(e, tier.id, idx)}
-                      className="cursor-pointer focus:outline-none"
-                    >
-                      {/* Invisible full-row hit target */}
-                      <rect x={RULER_X + 6} y={y - 34} width="494" height="68" fill="transparent" />
-
-                      {/* Flush horizontal stratum datum line (stops cleanly at node cx="484") */}
-                      <line
-                        data-elevation-datum={tier.id}
-                        x1={RULER_X + 6}
-                        y1={y + 24}
-                        x2="484"
-                        y2={y + 24}
-                        stroke={datumStroke}
-                        strokeWidth={isSelected ? '1' : '0.7'}
-                        strokeDasharray={isSelected ? undefined : '3 5'}
-                      />
-
-                      {/* Active corner reticle brackets framing illuminated copperplate band */}
-                      {isSelected && (
-                        <g
-                          pointerEvents="none"
-                          stroke={isInsight99 ? '#C25B5F' : 'rgba(232,228,220,0.68)'}
-                          strokeWidth="1"
-                        >
-                          <path d={`M104 ${y - 22} V${y - 32} H116`} />
-                          <path d={`M444 ${y - 22} V${y - 32} H432`} />
-                          <path d={`M104 ${y + 18} V${y + 28} H116`} />
-                          <path d={`M444 ${y + 18} V${y + 28} H432`} />
-                        </g>
-                      )}
-
-                      {/* Right-side elevation marker node & tag */}
-                      <circle
-                        cx="484"
-                        cy={y + 24}
-                        r={isSelected ? '4.2' : '2.8'}
-                        fill={isSelected ? '#790005' : '#08080A'}
-                        stroke={
-                          isSelected
-                            ? '#E8E4DC'
-                            : isHovered
-                              ? 'rgba(232,228,220,0.75)'
-                              : isSubterranean && isInsight99
+                  {/* Dashed travel routes connecting linked locations */}
+                  <g data-atlas-routes>
+                    {activePlane.routes.map((route) => {
+                      const from = zoneById.get(route.from);
+                      const to = zoneById.get(route.to);
+                      if (!from || !to) return null;
+                      const isConnected =
+                        route.from === activeZoneId || route.to === activeZoneId;
+                      const d = buildCurvePath(from, to, route.curve ?? 0);
+                      return (
+                        <g key={`${route.from}-${route.to}`}>
+                          <path
+                            d={d}
+                            stroke="rgba(0,0,0,0.82)"
+                            strokeWidth={isConnected ? '3.4' : '2.6'}
+                            strokeLinecap="square"
+                          />
+                          <path
+                            d={d}
+                            stroke={
+                              isConnected
                                 ? '#C25B5F'
                                 : 'rgba(232,228,220,0.48)'
-                        }
-                        strokeWidth="0.95"
-                      />
-                      <text
-                        x="496"
-                        y={y + 12}
-                        fill={
-                          isSelected
-                            ? '#C25B5F'
-                            : isSubterranean && isInsight99
-                              ? 'rgba(194,91,95,0.88)'
-                              : 'rgba(176,174,172,0.82)'
-                        }
-                        fontFamily="IBM Plex Mono, monospace"
-                        fontSize="7.5"
-                        letterSpacing="0.8"
-                      >
-                        {tier.code}
-                      </text>
-                      <text
-                        x="496"
-                        y={y + 26}
-                        fill={
-                          isSelected
-                            ? '#E8E4DC'
-                            : isSubterranean && isInsight99
-                              ? 'rgba(232,228,220,0.82)'
-                              : 'rgba(232,228,220,0.62)'
-                        }
-                        fontFamily="IBM Plex Mono, monospace"
-                        fontSize="9"
-                      >
-                        {tier.meters > 0 ? `+${tier.meters}m` : `${tier.meters}m`}
-                      </text>
+                            }
+                            strokeWidth={isConnected ? '1.6' : '1.15'}
+                            strokeDasharray="6 5"
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+
+                  {/* Insight 99 eldritch rings around Great One locations */}
+                  {isInsight99 && (
+                    <g data-atlas-eldritch-rings>
+                      {activePlane.zones
+                        .filter((z) => z.isGreatOneSite)
+                        .map((zone) => {
+                          const cx = (zone.x / 100) * SVG_W;
+                          const cy = (zone.y / 100) * SVG_H;
+                          return (
+                            <g key={`eldritch-${zone.id}`}>
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r="54"
+                                stroke="#790005"
+                                strokeOpacity="0.65"
+                                strokeWidth="1.2"
+                                strokeDasharray="4 6"
+                                className="map-eldritch-ring"
+                              />
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r="39"
+                                stroke="#C25B5F"
+                                strokeOpacity="0.68"
+                                strokeWidth="1"
+                                strokeDasharray="12 5 2 5"
+                                className="map-eldritch-ring-rev"
+                              />
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r="27"
+                                fill="rgba(74,4,4,0.16)"
+                                stroke="rgba(194,91,95,0.45)"
+                                strokeWidth="0.9"
+                              />
+                            </g>
+                          );
+                        })}
                     </g>
+                  )}
+                </svg>
+
+                {/* Clickable Hunter's Lantern Pins */}
+                {activePlane.zones.map((zone, idx) => {
+                  const isSelected = zone.id === activeZoneId;
+                  const isHovered = zone.id === hoveredZoneId;
+                  const showLabel = isSelected || isHovered;
+                  const isGreatOneGlow = isInsight99 && Boolean(zone.isGreatOneSite);
+
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      data-map-pin={zone.id}
+                      aria-pressed={isSelected}
+                      aria-label={`${zone.name}, ${zone.datum}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (didDragRef.current) return;
+                        handleSelectZone(zone, idx, true);
+                      }}
+                      onMouseEnter={() => setHoveredZoneId(zone.id)}
+                      onMouseLeave={() =>
+                        setHoveredZoneId((prev) => (prev === zone.id ? null : prev))
+                      }
+                      onFocus={() => setHoveredZoneId(zone.id)}
+                      onBlur={() =>
+                        setHoveredZoneId((prev) => (prev === zone.id ? null : prev))
+                      }
+                      className={`group absolute flex h-[32px] w-[32px] cursor-pointer items-center justify-center focus:outline-none ${
+                        isSelected ? 'z-20' : isHovered ? 'z-15' : 'z-10'
+                      }`}
+                      style={{
+                        left: `${zone.x}%`,
+                        top: `${zone.y}%`,
+                        transform: `translate(-50%, -50%) scale(${pinInverseScale})`,
+                      }}
+                    >
+                      {/* Active crimson pulse ring */}
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="map-lantern-pulse pointer-events-none absolute left-1/2 top-1/2 h-[30px] w-[30px] border border-[#C25B5F] bg-[#790005]/20"
+                        />
+                      )}
+
+                      {/* Subtle crimson halo on Great One sites at Insight 99 */}
+                      {isGreatOneGlow && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-[-4px] border border-[#790005]/70"
+                        />
+                      )}
+
+                      {/* Sharp Gothic lantern reticle plate */}
+                      <span
+                        className={`relative flex h-[28px] w-[28px] items-center justify-center border transition-colors duration-[200ms] ${
+                          isSelected
+                            ? 'border-[#E8E4DC] bg-[#4A0404]/95'
+                            : isHovered
+                              ? 'border-[#C25B5F] bg-[#0A0A0C]/95'
+                              : isGreatOneGlow
+                                ? 'border-[#C25B5F]/80 bg-[#0A0A0C]/90'
+                                : 'border-[#E8E4DC]/55 bg-[#050506]/85'
+                        }`}
+                      >
+                        <LanternIcon active={isSelected} greatOne={isGreatOneGlow} />
+                      </span>
+
+                      {/* Active badge / hover tooltip */}
+                      {showLabel && (
+                        <span
+                          data-map-pin-label={zone.id}
+                          className={`pointer-events-none absolute z-30 whitespace-nowrap border px-2 py-1 text-[10px] uppercase tracking-[0.12em] ${getLabelPlacementClasses(zone)} ${
+                            isSelected
+                              ? 'border-[#790005] bg-[#0A0A0C]/95 text-[#E8E4DC]'
+                              : 'border-[var(--border-reticle)] bg-[#050506]/92 text-[#E8E4DC]/95'
+                          }`}
+                        >
+                          <span className="mr-1.5 text-[#C25B5F]">{zone.code}</span>
+                          <span>{zone.shortName ?? zone.name}</span>
+                        </span>
+                      )}
+                    </button>
                   );
                 })}
-              </svg>
+              </div>
+
+              {/* Game-HUD Overlay: Top-left plane stamp */}
+              <div
+                data-map-hud-control
+                className="pointer-events-none absolute left-2 top-2 z-30 flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[#050506]/85 px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-[#E8E4DC]/90 backdrop-blur-[2px] sm:left-3 sm:top-3 sm:px-2.5 sm:text-[11px]"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-1.5 w-1.5 shrink-0 ${
+                    isInsight99
+                      ? 'bg-[#790005]'
+                      : isInsight40Plus
+                        ? 'bg-[#C25B5F]'
+                        : 'bg-[#E8E4DC]/70'
+                  }`}
+                />
+                <span>
+                  {activePlane.plateCode}
+                  <span className="hidden sm:inline"> // {activePlane.name}</span>
+                </span>
+              </div>
+
+              {/* Game-HUD Overlay: Top-right zoom & coordinate readout */}
+              <div
+                data-map-hud-control
+                className="pointer-events-none absolute right-2 top-2 z-30 flex items-center gap-2 border border-[var(--border-hairline)] bg-[#050506]/85 px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-[#8A8A8E] tabular-nums backdrop-blur-[2px] sm:right-3 sm:top-3 sm:px-2.5 sm:text-[11px]"
+              >
+                <span className="hidden sm:inline">
+                  X:{String(Math.round(activeZone.x)).padStart(2, '0')} Y:
+                  {String(Math.round(activeZone.y)).padStart(2, '0')}
+                </span>
+                <span className="hidden h-3 w-px bg-[var(--border-hairline)] sm:inline-block" />
+                <span data-map-zoom-readout className="text-[#E8E4DC]">
+                  {transform.zoom.toFixed(2)}×
+                </span>
+              </div>
+
+              {/* Game-HUD Overlay: Bottom-left control hint */}
+              <div
+                data-map-hud-control
+                className="pointer-events-none absolute bottom-2 left-2 z-30 hidden border border-[var(--border-hairline)] bg-[#050506]/80 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[#8A8A8E] backdrop-blur-[2px] sm:bottom-3 sm:left-3 sm:flex"
+              >
+                Drag Pan · Scroll Zoom · Click Lantern
+              </div>
+
+              {/* Game-HUD Overlay: Bottom-right zoom & reset buttons */}
+              <div
+                data-map-hud-control
+                className="absolute bottom-2 right-2 z-30 flex items-center gap-1 sm:bottom-3 sm:right-3"
+              >
+                <button
+                  type="button"
+                  data-map-zoom-in
+                  aria-label="Zoom in map"
+                  disabled={transform.zoom >= MAX_ZOOM - 0.01}
+                  onClick={() => handleZoomBy(ZOOM_STEP)}
+                  className="flex h-7 w-7 items-center justify-center border border-[var(--border-hairline)] bg-[#050506]/92 text-[#E8E4DC] transition-colors duration-[200ms] hover:border-[#790005] hover:bg-[#4A0404]/35 disabled:cursor-not-allowed disabled:text-[#E8E4DC]/30 sm:h-8 sm:w-8"
+                >
+                  <Plus size={13} strokeWidth={1.6} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-map-zoom-out
+                  aria-label="Zoom out map"
+                  disabled={transform.zoom <= MIN_ZOOM + 0.01}
+                  onClick={() => handleZoomBy(-ZOOM_STEP)}
+                  className="flex h-7 w-7 items-center justify-center border border-[var(--border-hairline)] bg-[#050506]/92 text-[#E8E4DC] transition-colors duration-[200ms] hover:border-[#790005] hover:bg-[#4A0404]/35 disabled:cursor-not-allowed disabled:text-[#E8E4DC]/30 sm:h-8 sm:w-8"
+                >
+                  <Minus size={13} strokeWidth={1.6} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-map-reset
+                  onClick={resetView}
+                  className="inline-flex h-7 items-center gap-1.5 border border-[var(--border-hairline)] bg-[#050506]/90 px-2 text-[10px] uppercase tracking-[0.12em] text-[#E8E4DC] transition-colors duration-[200ms] hover:border-[#790005] hover:bg-[#4A0404]/30 sm:h-8 sm:px-2.5"
+                >
+                  <RotateCcw size={11} strokeWidth={1.6} aria-hidden="true" />
+                  <span>Reset View</span>
+                </button>
+              </div>
             </div>
 
-            {/* Crisp keyboard & mobile touch tier selector bar */}
+            {/* Quick Hunter's Lantern Index Strip (accessible keyboard & mobile selector) */}
             <div
               role="group"
-              aria-label="Select Yharnam elevation stratum"
-              className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
+              aria-label={`Select lantern location in ${activePlane.name}`}
+              className={`grid gap-1.5 ${gridColsClass}`}
             >
-              {ELEVATION_TIERS.map((tier, idx) => {
-                const isSelected = tier.id === activeId;
+              {activePlane.zones.map((zone, idx) => {
+                const isSelected = zone.id === activeZoneId;
                 return (
                   <button
-                    key={tier.id}
+                    key={zone.id}
                     type="button"
-                    data-elevation-btn={tier.id}
+                    data-elevation-btn={zone.id}
                     aria-pressed={isSelected}
-                    onClick={() => handleSelectTier(tier.id, idx)}
-                    onMouseEnter={() => setHoveredId(tier.id)}
-                    onMouseLeave={() => setHoveredId((prev) => (prev === tier.id ? null : prev))}
-                    className={`flex min-w-0 flex-col items-start overflow-hidden border px-3 py-2 text-left transition-colors duration-[250ms] ${
+                    onClick={() => handleSelectZone(zone, idx, true)}
+                    onMouseEnter={() => setHoveredZoneId(zone.id)}
+                    onMouseLeave={() =>
+                      setHoveredZoneId((prev) => (prev === zone.id ? null : prev))
+                    }
+                    className={`flex min-w-0 flex-col items-start overflow-hidden border px-2.5 py-2 text-left transition-colors duration-[220ms] ${
                       isSelected
                         ? 'border-[#790005] bg-[#4A0404]/25 text-[#E8E4DC]'
                         : 'border-[var(--border-hairline)] bg-[#0A0A0C] text-[#8A8A8E] hover:border-white/25 hover:text-[#E8E4DC]'
                     }`}
                   >
-                    <span className="flex w-full items-center justify-between gap-2 text-[10px] uppercase tracking-[0.12em]">
+                    <span className="flex w-full items-center justify-between gap-1 text-[9.5px] uppercase tracking-[0.12em]">
                       <span className={isSelected ? 'text-[#C25B5F]' : 'text-[#8A8A8E]'}>
-                        {tier.code}
+                        {zone.code}
                       </span>
-                      <span className="tabular-nums">
-                        {tier.meters > 0 ? `+${tier.meters}m` : `${tier.meters}m`}
-                      </span>
+                      <span className="tabular-nums">{zone.shortDatum}</span>
                     </span>
-                    <span className="mt-1 w-full truncate text-[11px] uppercase tracking-[0.06em] text-[#E8E4DC]">
-                      {tier.shortName ? (
-                        <>
-                          <span className="sm:hidden">{tier.shortName}</span>
-                          <span className="hidden sm:inline">{tier.name}</span>
-                        </>
-                      ) : (
-                        tier.name
-                      )}
+                    <span className="mt-1 w-full truncate text-[10.5px] uppercase tracking-[0.06em] text-[#E8E4DC]">
+                      {zone.shortName ?? zone.name}
                     </span>
                   </button>
                 );
@@ -555,109 +1071,257 @@ export function ElevationMapSection({
             </div>
           </div>
 
-          {/* Right 5 cols: Stratum Dossier Panel */}
+          {/* Right 4 cols: Lore & Character Dossier Panel */}
           <div
             data-reveal
-            data-elevation-panel={activeTier.id}
-            className="flex flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] p-5 lg:col-span-5 lg:h-full"
+            data-elevation-panel={activeZone.id}
+            className="flex flex-col border border-[var(--border-hairline)] bg-[#0A0A0C] p-4 sm:p-5 lg:col-span-4"
           >
             <div ref={panelBodyRef} className="flex flex-1 flex-col">
-              <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
-                {activeTier.code} // {activeTier.elevation}
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--blood-text)]">
+                {activePlane.code} · {activeZone.code} // {activeZone.datum}
               </p>
               <h3
                 data-elevation-panel-title
-                className="mt-1.5 font-[var(--font-display)] text-[1.65rem] uppercase tracking-[0.06em] text-[#E8E4DC]"
+                className="mt-1.5 font-[var(--font-display)] text-[1.4rem] uppercase tracking-[0.06em] text-[#E8E4DC] sm:text-[1.5rem]"
                 style={{ lineHeight: 1.12 }}
               >
-                {activeTier.name}
+                {activeZone.name}
               </h3>
-              <p className="mt-1 text-[12px] uppercase tracking-[0.12em] text-[#8A8A8E]">
-                {activeTier.subtitle}
+              <p className="mt-1 text-[11.5px] uppercase tracking-[0.12em] text-[#8A8A8E]">
+                {activeZone.subtitle}
               </p>
 
-              {/* Hairline stratum metadata strip */}
-              <dl className="mt-5 grid grid-cols-2 border-l border-t border-[var(--border-hairline)] text-[12px]">
-                <div className="border-b border-r border-[var(--border-hairline)] bg-black/45 p-3">
-                  <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A8A8E]">
-                    Datum //
+              {/* Hairline zone metadata strip */}
+              <dl className="mt-4 grid grid-cols-2 border-l border-t border-[var(--border-hairline)] text-[11.5px]">
+                <div className="border-b border-r border-[var(--border-hairline)] bg-black/45 p-2.5">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                    Coords //
                   </dt>
-                  <dd className="mt-1 text-[#E8E4DC] tabular-nums">{activeTier.elevation}</dd>
+                  <dd className="mt-1 tabular-nums text-[#E8E4DC]">
+                    {activeZone.x.toFixed(1)}, {activeZone.y.toFixed(1)}
+                  </dd>
                 </div>
-                <div className="border-b border-r border-[var(--border-hairline)] bg-black/45 p-3">
-                  <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                <div className="border-b border-r border-[var(--border-hairline)] bg-black/45 p-2.5">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8A8A8E]">
                     Access //
                   </dt>
-                  <dd className="mt-1 text-[#E8E4DC]">{activeTier.accessNote}</dd>
+                  <dd className="mt-1 text-[#E8E4DC]">{activeZone.accessNote}</dd>
                 </div>
               </dl>
 
               {/* Survey prose */}
-              <p className="mt-4 text-[13.5px] leading-[1.65] text-[#8A8A8E] md:text-[14px]">
-                {activeTier.surveyNote}
+              <p className="mt-4 text-[13px] leading-[1.65] text-[#8A8A8E]">
+                {activeZone.surveyNote}
               </p>
 
-              {/* Insight 99 subterranean/cosmic reading */}
+              {/* Insight 40+ veil marginalia */}
+              {isInsight40Plus ? (
+                <div
+                  data-atlas-insight-40
+                  className="mt-3.5 border-l-2 border-[#C25B5F]/75 bg-white/[0.025] px-3 py-2.5"
+                >
+                  <p className="text-[10.5px] uppercase tracking-[0.14em] text-[#C25B5F]">
+                    Insight 40+ // Ley-Line Note
+                  </p>
+                  <p className="mt-1 text-[12.5px] leading-[1.6] text-[#E8E4DC]/88">
+                    {activeZone.insight40Note}
+                  </p>
+                </div>
+              ) : (
+                <div
+                  data-atlas-insight-40-locked
+                  className="mt-3.5 flex items-center justify-between gap-2 border border-dashed border-[var(--border-hairline)] bg-black/35 px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-[#8A8A8E]"
+                >
+                  <span>REQ // INSIGHT 40 — Redacted</span>
+                  <span className="shrink-0 text-[#C25B5F]">Sealed</span>
+                </div>
+              )}
+
+              {/* Insight 99 paleblood reading */}
               {isInsight99 ? (
                 <div
                   data-elevation-insight-99
-                  className="mt-4 border-l-2 border-[#790005] bg-[#4A0404]/15 px-3.5 py-2.5"
+                  className="mt-2 border-l-2 border-[#790005] bg-[#4A0404]/15 px-3 py-2.5"
                 >
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#C25B5F]">
-                    Insight 99 // Subterranean Reading
+                  <p className="text-[10.5px] uppercase tracking-[0.14em] text-[#C25B5F]">
+                    Insight 99 // Eldritch Truth
                   </p>
-                  <p className="mt-1.5 text-[13px] italic leading-[1.6] text-[#E8E4DC]/90">
-                    {activeTier.insight99Note}
+                  <p className="mt-1 text-[12.5px] italic leading-[1.6] text-[#E8E4DC]/90">
+                    {activeZone.insight99Note}
                   </p>
                 </div>
               ) : (
                 <div
                   data-elevation-insight-locked
-                  className="mt-4 flex items-center justify-between gap-2 border border-dashed border-[var(--border-hairline)] bg-black/35 px-3 py-2.5 text-[11px] uppercase tracking-[0.12em] text-[#8A8A8E]"
+                  className="mt-2 flex items-center justify-between gap-2 border border-dashed border-[var(--border-hairline)] bg-black/35 px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-[#8A8A8E]"
                 >
-                  <span>REQ // INSIGHT 99 — Deep Stratum Redacted</span>
+                  <span>REQ // INSIGHT 99 — Redacted</span>
                   <span className="shrink-0 text-[#C25B5F]">Sealed</span>
                 </div>
               )}
 
-              {/* Linked Hunter / Adversary Dossiers */}
-              <div className="mt-5">
-                <p className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
-                  Linked Dossiers // Stratum Registry
+              {/* Notable Figures & Linked Dossiers */}
+              <div className="mt-4">
+                <p className="mb-2 text-[10.5px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                  Notable Figures &amp; Dossiers
                 </p>
-                <div className="flex flex-col gap-2">
-                  {linkedHunters.map((hunter) => (
-                    <button
-                      key={hunter.id}
-                      type="button"
-                      data-linked-hunter={hunter.id}
-                      onClick={(e) => onSelectHunter(hunter.id, e.currentTarget)}
-                      className="group flex w-full items-center justify-between gap-3 border border-[var(--border-hairline)] bg-black/50 px-3.5 py-3 text-left transition-colors duration-[250ms] hover:border-[#790005] hover:bg-[#4A0404]/15"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[12px] uppercase tracking-[0.12em] text-[#E8E4DC]">
-                          <span className="mr-2 text-[#8A8A8E]">{hunter.index} //</span>
-                          {hunter.name}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#8A8A8E]">
-                          {hunter.epithet}
-                        </p>
+                <div className="flex flex-col gap-1.5">
+                  {activeZone.occupants.map((occ) => {
+                    if (occ.minInsight && insight < occ.minInsight) {
+                      return (
+                        <div
+                          key={`${occ.name}-locked`}
+                          className="flex items-center justify-between gap-2 border border-dashed border-[var(--border-hairline)] bg-black/30 px-2.5 py-2 text-[10px] uppercase tracking-[0.12em] text-[#8A8A8E]"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <Lock size={11} strokeWidth={1.5} aria-hidden="true" />
+                            <span>[REDACTED // INSIGHT {occ.minInsight}+]</span>
+                          </span>
+                          <span className="shrink-0 text-[#C25B5F]">{occ.role}</span>
+                        </div>
+                      );
+                    }
+
+                    const hunter = occ.hunterId
+                      ? HUNTERS.find((h) => h.id === occ.hunterId)
+                      : undefined;
+
+                    if (hunter) {
+                      return (
+                        <button
+                          key={`${occ.name}-${hunter.id}`}
+                          type="button"
+                          data-linked-hunter={hunter.id}
+                          onClick={(e) => onSelectHunter(hunter.id, e.currentTarget)}
+                          className="group flex w-full items-center justify-between gap-2 border border-[var(--border-hairline)] bg-black/50 px-2.5 py-2 text-left transition-colors duration-[220ms] hover:border-[#790005] hover:bg-[#4A0404]/15"
+                        >
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] uppercase tracking-[0.09em] text-[#E8E4DC]">
+                              <span className="truncate">
+                                <span className="mr-1 text-[#8A8A8E]">{hunter.index} //</span>
+                                {hunter.name}
+                              </span>
+                              <span
+                                className={`border px-1 py-0.5 text-[9px] uppercase tracking-[0.08em] ${roleBadgeClasses(occ.role)}`}
+                              >
+                                {occ.role}
+                              </span>
+                            </p>
+                            <p className="mt-0.5 truncate text-[10.5px] text-[#8A8A8E]">
+                              {hunter.epithet}
+                            </p>
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] uppercase tracking-[0.1em] text-[#C25B5F] transition-transform duration-[220ms] group-hover:translate-x-0.5">
+                            <span>Open</span>
+                            <ArrowUpRight size={12} strokeWidth={1.5} aria-hidden="true" />
+                          </span>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={`${occ.name}-${occ.role}`}
+                        className="flex items-center justify-between gap-2 border border-[var(--border-hairline)] bg-black/30 px-2.5 py-2 text-left"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[11px] uppercase tracking-[0.08em] text-[#E8E4DC]/90">
+                            {occ.name}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] text-[#8A8A8E]">{occ.note}</p>
+                        </div>
+                        <span
+                          className={`shrink-0 border px-1 py-0.5 text-[9px] uppercase tracking-[0.08em] ${roleBadgeClasses(occ.role)}`}
+                        >
+                          {occ.role}
+                        </span>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] uppercase tracking-[0.12em] text-[#C25B5F] transition-transform duration-[250ms] group-hover:translate-x-0.5">
-                        <span>Inspect</span>
-                        <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden="true" />
-                      </span>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Archival footer strip aligning desktop baseline cleanly */}
-              <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
-                <span>Survey Plate // PLT-ELV</span>
-                <span className="tabular-nums text-[#E8E4DC]/80">
-                  Stratum {String((activeIndex >= 0 ? activeIndex : 0) + 1).padStart(2, '0')} /{' '}
-                  {String(ELEVATION_TIERS.length).padStart(2, '0')}
+              {/* Clickable Shortcut & Cross-Plane Portal Buttons */}
+              <div className="mt-4">
+                <p className="mb-2 text-[10.5px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                  Paths &amp; Cross-Plane Portals
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {activeZone.shortcuts.map((shortcut) => {
+                    const targetPlane = getPlaneById(shortcut.targetPlaneId);
+                    const isCrossPlane = shortcut.kind === 'cross-plane';
+
+                    if (shortcut.minInsight && insight < shortcut.minInsight) {
+                      return (
+                        <div
+                          key={`${shortcut.targetPlaneId}-${shortcut.targetZoneId}-locked`}
+                          className="flex items-center justify-between gap-2 border border-dashed border-[var(--border-hairline)] bg-black/30 px-2.5 py-2 text-[10px] uppercase tracking-[0.1em] text-[#8A8A8E]"
+                        >
+                          <span className="truncate">
+                            REQ // INSIGHT {shortcut.minInsight}+ — {shortcut.via}
+                          </span>
+                          <span className="shrink-0 text-[#C25B5F]">Sealed</span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={`${shortcut.targetPlaneId}-${shortcut.targetZoneId}`}
+                        type="button"
+                        data-atlas-shortcut={`${shortcut.targetPlaneId}:${shortcut.targetZoneId}`}
+                        onClick={() =>
+                          handleJumpShortcut(shortcut.targetPlaneId, shortcut.targetZoneId)
+                        }
+                        className="group flex w-full items-center justify-between gap-2 border border-[var(--border-hairline)] bg-black/45 px-2.5 py-2 text-left transition-colors duration-[220ms] hover:border-[#790005] hover:bg-[#4A0404]/15"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          {isCrossPlane ? (
+                            <ArrowRightLeft
+                              size={12}
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                              className="shrink-0 text-[#C25B5F]"
+                            />
+                          ) : (
+                            <CornerDownRight
+                              size={12}
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                              className="shrink-0 text-[#8A8A8E]"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-[11px] uppercase tracking-[0.08em] text-[#E8E4DC]">
+                              {shortcut.label}
+                            </p>
+                            <p className="truncate text-[10px] text-[#8A8A8E]">{shortcut.via}</p>
+                          </div>
+                        </div>
+                        {isCrossPlane ? (
+                          <span className="shrink-0 border border-[#790005]/65 bg-[#4A0404]/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-[#C25B5F]">
+                            &rarr; {targetPlane.shortName}
+                          </span>
+                        ) : (
+                          <span className="shrink-0 text-[9.5px] uppercase tracking-[0.1em] text-[#8A8A8E] group-hover:text-[#E8E4DC]">
+                            Focus
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Archival footer strip */}
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[10.5px] uppercase tracking-[0.14em] text-[#8A8A8E]">
+                <span className="truncate whitespace-nowrap">
+                  {activePlane.plateCode} ({activePlaneIndex + 1}/{ATLAS_PLANES.length})
+                </span>
+                <span className="shrink-0 whitespace-nowrap tabular-nums text-[#E8E4DC]/80">
+                  Lantern {String(resolvedZoneIndex + 1).padStart(2, '0')} /{' '}
+                  {String(activePlane.zones.length).padStart(2, '0')}
                 </span>
               </div>
             </div>
